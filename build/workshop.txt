@@ -77,5 +77,5 @@ description=Workshop ID: 3780682550
 description=Mod ID: EquipmentUI_B42
 description=
 description=Built for the Zomboid N Relax server: [url=https://zomboidnrelax.com]zomboidnrelax.com[/url]
-tags=Build 42;Interface
+tags=Build 42;Clothing/Armor;Interface;Misc;Multiplayer;Realistic;QoL
 visibility=public
