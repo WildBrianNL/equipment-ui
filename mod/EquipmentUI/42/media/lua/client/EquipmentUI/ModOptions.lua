@@ -1,0 +1,129 @@
+---@diagnostic disable: need-check-nil, param-type-mismatch
+
+local EQUIPMENT_UI_SETTINGS = require ("EquipmentUI/Settings")
+
+local MOD_ID = "EquipmentUI_B42"
+local SCALE_KEY = "EQUIPMENT_UI_SCALE"
+local LEGACY_SCALE_KEY = "EQUIPMENT_UI_SCALE_INDEX" -- fixed 0.5x steps, up to v3.0.0
+
+local SCALE_MIN = 0.5
+local SCALE_MAX = 4.0
+local SCALE_STEP = 0.25
+local DEFAULT_SCALE = 1.0
+
+-- Explicit list, so the dropdown index is never used as a scale multiplier again
+local SCALES = {}
+for i = 0, math.floor((SCALE_MAX - SCALE_MIN) / SCALE_STEP + 0.5) do
+    table.insert(SCALES, SCALE_MIN + i * SCALE_STEP)
+end
+
+---@param scale number
+---@return string
+local function scaleLabel(scale)
+    if scale == math.floor(scale) then
+        return string.format("%dx", scale)
+    end
+    return (string.format("%.2f", scale):gsub("0$", "")) .. "x"
+end
+
+---@param scale number
+---@return number index into SCALES, clamped
+local function scaleToIndex(scale)
+    local index = math.floor((scale - SCALE_MIN) / SCALE_STEP + 0.5) + 1
+    return math.max(1, math.min(#SCALES, index))
+end
+
+local EquipmentUIModOptions = PZAPI.ModOptions:create(MOD_ID, getText("UI_optionscreen_binding_EquipmentUI"))
+
+local hideEquippedItemsTickBox = EquipmentUIModOptions:addTickBox("HIDE_EQUIPPED_ITEMS", getText("UI_equipment_options_hide_equipped_items"), false, "tooltip")
+local hideHotbarTickBox = EquipmentUIModOptions:addTickBox("HIDE_HOTBAR", getText("UI_equipment_options_hide_hotbar"), false, "tooltip")
+local modernSkinTickBox = EquipmentUIModOptions:addTickBox("MODERN_SKIN", getText("UI_equipment_options_modern_skin"), false, "tooltip")
+
+local uiScaleDropdown = EquipmentUIModOptions:addComboBox(SCALE_KEY, getText("UI_equipment_options_scale"), "tooltip")
+for _, scale in ipairs(SCALES) do
+    uiScaleDropdown:addItem(scaleLabel(scale), scale == DEFAULT_SCALE)
+end
+
+local wookiePresent = getActivatedMods():contains("WookieeGamepadSupport") or getActivatedMods():contains("\\WookieeGamepadSupport")
+local toggleUiControllerBindDropdown = EquipmentUIModOptions:addComboBox("TOGGLE_UI_CONTROLLER_BIND_INDEX", getText("UI_equipment_options_toggle_ui_controller_bind"), "tooltip")
+toggleUiControllerBindDropdown:addItem(" A  /  X ", false)
+toggleUiControllerBindDropdown:addItem(" B  /  O ", false)
+toggleUiControllerBindDropdown:addItem(" X  /  [ ] ", false)
+toggleUiControllerBindDropdown:addItem(" Y  /  /\\ ", false)
+toggleUiControllerBindDropdown:addItem(" LB /  L1 ", false)
+toggleUiControllerBindDropdown:addItem(" RB /  R1 ", false)
+toggleUiControllerBindDropdown:addItem("  < /  - ", not wookiePresent)
+toggleUiControllerBindDropdown:addItem("  > /  + ", false)
+toggleUiControllerBindDropdown:addItem(" LS /  L3 ", wookiePresent)
+toggleUiControllerBindDropdown:addItem(" RS /  R3 ", false)
+-- Use left and right triangles as iconography for the start and select buttons
+
+function EquipmentUIModOptions:apply()
+    local scale = SCALES[self:getOption(SCALE_KEY):getValue()] or DEFAULT_SCALE
+    EQUIPMENT_UI_SETTINGS:applyScale(scale)
+
+    local hideEquippedItems = self:getOption("HIDE_EQUIPPED_ITEMS"):getValue()
+    EQUIPMENT_UI_SETTINGS:applyHideEquippedItems(hideEquippedItems)
+
+    EQUIPMENT_UI_SETTINGS:applyHideHotbar(self:getOption("HIDE_HOTBAR"):getValue())
+    EQUIPMENT_UI_SETTINGS:applyModernSkin(self:getOption("MODERN_SKIN"):getValue())
+
+    local toggleUiControllerBindIndex = self:getOption("TOGGLE_UI_CONTROLLER_BIND_INDEX"):getValue()
+    EQUIPMENT_UI_SETTINGS:applyToggleUiControllerBind(toggleUiControllerBindIndex)
+end
+
+--- Reads a value straight out of ModOptions.ini, so we can tell a saved setting
+--- apart from a default. PZAPI only hands us the merged result.
+---@param optionId string
+---@return number|nil
+local function readSavedValue(optionId)
+    local reader = getFileReader("ModOptions.ini", true)
+    if not reader then return nil end
+
+    local value = nil
+    while true do
+        local line = reader:readLine()
+        if line == nil then break end
+        local parts = luautils.split(line, "|")
+        if parts[2] == MOD_ID and parts[3] == optionId then
+            value = tonumber(parts[4])
+        end
+    end
+    reader:close()
+
+    return value
+end
+
+--- Players updating from an older version have their scale stored as an index
+--- into the old 0.5x-step dropdown. Convert it once, then forget about it.
+local function migrateLegacyScale()
+    if readSavedValue(SCALE_KEY) then
+        return -- already saved with the new option
+    end
+
+    local legacyIndex = readSavedValue(LEGACY_SCALE_KEY)
+    if not legacyIndex then
+        return -- fresh install, the default stands
+    end
+
+    uiScaleDropdown:setValue(scaleToIndex(legacyIndex * 0.5))
+
+    -- Drop the old line, PZAPI writes unknown options back out on save
+    for i = #PZAPI.ModOptions.OtherOptions, 1, -1 do
+        if string.find(PZAPI.ModOptions.OtherOptions[i], "|" .. MOD_ID .. "|" .. LEGACY_SCALE_KEY .. "|", 1, true) then
+            table.remove(PZAPI.ModOptions.OtherOptions, i)
+        end
+    end
+end
+
+-- I don't remember why I had to do it this way
+local og_load = PZAPI.ModOptions.load
+function PZAPI.ModOptions:load()
+    og_load(self)
+    pcall(migrateLegacyScale)
+    pcall(function ()
+        EquipmentUIModOptions:apply()
+    end)
+end
+
+return EquipmentUIModOptions
