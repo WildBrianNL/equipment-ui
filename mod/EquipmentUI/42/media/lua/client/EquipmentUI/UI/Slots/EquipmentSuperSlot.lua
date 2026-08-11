@@ -217,7 +217,9 @@ function EquipmentSuperSlot:prerender()
     local hasControllerFocus = self.controllerNode and self.controllerNode.isFocused
     local bgColor = hasControllerFocus and ControllerNode.FOCUS_COLOR or BG_COLOR
 
-    local hovered = self:isMouseOver()
+    -- Controller focus counts as hovering, otherwise a modern-skin slot that has
+    -- faded out cannot be found with a gamepad at all.
+    local hovered = self:isMouseOver() or hasControllerFocus
     if itemCount > 0 then
         local slotWidth = (itemCount > 1 and Settings.SUPER_SLOT_SIZE + Settings.SUPER_SLOT_SUB_ITEM_WIDTH or Settings.SUPER_SLOT_SIZE);
         Skin.drawSlot(self, slotWidth, Settings.SUPER_SLOT_SIZE, true, bgColor, hovered);

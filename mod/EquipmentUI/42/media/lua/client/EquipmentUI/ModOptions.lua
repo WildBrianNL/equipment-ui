@@ -59,14 +59,19 @@ toggleUiControllerBindDropdown:addItem(" RS /  R3 ", false)
 -- Use left and right triangles as iconography for the start and select buttons
 
 function EquipmentUIModOptions:apply()
-    local scale = SCALES[self:getOption(SCALE_KEY):getValue()] or DEFAULT_SCALE
-    EQUIPMENT_UI_SETTINGS:applyScale(scale)
-
+    -- Order matters. applyScale is the one that fires OnScaleChanged, and that
+    -- callback rebuilds the hotbar and the slot rows, so every flag it reads
+    -- has to be set before it runs. With applyScale first, turning the hotbar
+    -- back on rebuilt it while HIDE_HOTBAR was still true and the slots stayed
+    -- gone until the next option change.
     local hideEquippedItems = self:getOption("HIDE_EQUIPPED_ITEMS"):getValue()
     EQUIPMENT_UI_SETTINGS:applyHideEquippedItems(hideEquippedItems)
 
     EQUIPMENT_UI_SETTINGS:applyHideHotbar(self:getOption("HIDE_HOTBAR"):getValue())
     EQUIPMENT_UI_SETTINGS:applyModernSkin(self:getOption("MODERN_SKIN"):getValue())
+
+    local scale = SCALES[self:getOption(SCALE_KEY):getValue()] or DEFAULT_SCALE
+    EQUIPMENT_UI_SETTINGS:applyScale(scale)
 
     local toggleUiControllerBindIndex = self:getOption("TOGGLE_UI_CONTROLLER_BIND_INDEX"):getValue()
     EQUIPMENT_UI_SETTINGS:applyToggleUiControllerBind(toggleUiControllerBindIndex)

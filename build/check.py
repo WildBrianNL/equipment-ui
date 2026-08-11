@@ -56,6 +56,15 @@ def main(root):
                if subprocess.run(["luac", "-p", str(p)], capture_output=True).returncode]
         check(not bad, "alle Lua parseert (%d bestanden)" % len(lua), ", ".join(bad[:4]))
 
+    # The self-checks next to this file. They stub enough of the game to load a
+    # module outside PZ, which is the only way to test this code without the
+    # game running. Run from the repo root, same as this script.
+    if subprocess.run(["which", "lua"], capture_output=True).returncode == 0:
+        for test in sorted(pathlib.Path(__file__).parent.glob("test_*.lua")):
+            done = subprocess.run(["lua", str(test)], capture_output=True, text=True)
+            tail = (done.stdout or done.stderr).strip().splitlines()
+            check(done.returncode == 0, test.stem, tail[-1] if tail else "geen uitvoer")
+
     # --- translations ------------------------------------------------------
     tr = root / "42/media/lua/shared/Translate"
     leftovers = list(tr.rglob("*.txt"))

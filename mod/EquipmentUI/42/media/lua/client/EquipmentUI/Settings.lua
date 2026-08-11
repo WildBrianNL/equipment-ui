@@ -6,6 +6,9 @@ end
 ---@field public GOOD_COLOR table
 ---@field public MIDDLE_COLOR table
 ---@field public BAD_COLOR table
+---@field public DOLL_WIDTH number
+---@field public DOLL_HEIGHT number
+---@field public HEADER_LINE_Y number
 ---@field public EQUIPMENT_WIDTH number
 ---@field public EQUIPMENT_UI_X_OFFSET number
 ---@field public EQUIPMENT_UI_Y_OFFSET number
@@ -25,7 +28,6 @@ end
 ---@field public WEAPON_SLOT_SECONDARY_X_OFFSET number
 ---@field public WEAPON_SLOT_SECONDARY_Y_OFFSET number
 ---@field public HOTBAR_SLOT_Y_OFFSET number
----@field public HOTBAR_SLOT_X_OFFSET number
 ---@field public HOTBAR_SLOT_MARGIN number
 ---@field public SCALE number
 ---@field public HIDE_EQUIPPED_ITEMS boolean
@@ -45,6 +47,30 @@ end
 ---@type EquipmentUISettings
 local EQUIPMENT_UI_SETTINGS = {}
 
+-- The doll art is 123x302 at 1x and every slot is placed against it.
+EQUIPMENT_UI_SETTINGS.DOLL_WIDTH = 123
+EQUIPMENT_UI_SETTINGS.DOLL_HEIGHT = 302
+
+-- Where a section header draws its line, in unscaled pixels.
+EQUIPMENT_UI_SETTINGS.HEADER_LINE_Y = 12
+
+--- Bottom edge of a header's text, plus room to breathe.
+---
+--- The game's font is a fixed pixel size at any ui scale, so anything that has
+--- to clear a header has to ask the font instead of multiplying a constant by
+--- the scale. Below 1x that is exactly what went wrong: the layout shrank, the
+--- text did not, and the headers ended up sitting on the slots.
+---
+--- Guarded because applyScale also runs while the game is still starting, when
+--- there is no text manager yet. 14 is the usual small font height.
+---@return number
+local function headerClearance()
+    local ok, height = pcall(function()
+        return getTextManager():getFontHeight(UIFont.Small)
+    end)
+    return EQUIPMENT_UI_SETTINGS.HEADER_LINE_Y + ((ok and height or 14) / 2) + 6
+end
+
 EQUIPMENT_UI_SETTINGS.GOOD_COLOR = {r=0.0, g=1.0, b=0.0, a=1.0}
 EQUIPMENT_UI_SETTINGS.MIDDLE_COLOR = {r=1.0, g=1.0, b=0.0, a=1.0}
 EQUIPMENT_UI_SETTINGS.BAD_COLOR = {r=1.0, g=0.0, b=0.0, a=1.0}
@@ -59,14 +85,23 @@ end
 
 -- EQUIPMENT UI
 EQUIPMENT_UI_SETTINGS.applyScale = function(self, scale)
+    local clearance = headerClearance()
+
     self.EQUIPMENT_WIDTH = 220 * scale
     self.EQUIPMENT_UI_X_OFFSET = 44 * scale
-    self.EQUIPMENT_UI_Y_OFFSET = 24 * scale
+    -- The doll and every slot on it hang off this one offset. The head slot
+    -- sits 4 above the doll, so this is what keeps the "Equipment" header off
+    -- the top row. At 1x and above the original 24 wins and nothing moves.
+    self.EQUIPMENT_UI_Y_OFFSET = math.max(24 * scale, clearance - 4 * scale)
     self.EQUIPMENT_UI_BOTTOM_PADDING = 8 * scale
 
     self.EQUIPMENT_DYNAMIC_SLOT_MARGIN = 4 * scale
     self.EQUIPMENT_DYNAMIC_SLOT_X_OFFSET = 16 * scale
-    self.EQUIPMENT_DYNAMIC_SLOT_Y_OFFSET = 352 * scale
+    -- Right below the doll, wherever the doll ended up. Everything under the
+    -- doll hangs off this, so it also decides the panel height and with it
+    -- whether the side panel needs a scrollbar. At 1x this lands on 332, which
+    -- clears both the feet of the outline and the lowest slot.
+    self.EQUIPMENT_DYNAMIC_SLOT_Y_OFFSET = self.EQUIPMENT_UI_Y_OFFSET + (self.DOLL_HEIGHT + 6) * scale
 
     self.SLOT_SIZE = 34 * scale
     self.SUPER_SLOT_SIZE = 38 * scale
@@ -82,13 +117,26 @@ EQUIPMENT_UI_SETTINGS.applyScale = function(self, scale)
     self.WEAPON_SLOT_SECONDARY_X_OFFSET = 25 * scale
     self.WEAPON_SLOT_SECONDARY_Y_OFFSET = 17 * scale
 
-    self.HOTBAR_SLOT_Y_OFFSET = 26 * scale
-    self.HOTBAR_SLOT_X_OFFSET = 7 * scale
+    -- Same story as the doll offset: far enough under the "Hotbar" header for
+    -- the text to fit at any scale, and unchanged at 1x and above.
+    self.HOTBAR_SLOT_Y_OFFSET = math.max(26 * scale, clearance)
     self.HOTBAR_SLOT_MARGIN = 4 * scale
 
     self.SCALE = scale
 
-    for _, callback in pairs(self.OnScaleChanged) do
+    -- Walk a copy, never the live list.
+    --
+    -- These callbacks build things. The panel refills its dynamic rows and its
+    -- hotbar from their pools, and every slot that gets created subscribes to
+    -- this same list from its initialise. Inserting into a table that pairs()
+    -- is walking is undefined in Lua: entries get skipped. That is why a scale
+    -- change sometimes moved half the panel and left the rest, usually the
+    -- hotbar, sitting at the previous scale until another option was touched.
+    local callbacks = {}
+    for i = 1, #self.OnScaleChanged do
+        callbacks[i] = self.OnScaleChanged[i]
+    end
+    for _, callback in ipairs(callbacks) do
         callback(scale)
     end
 end

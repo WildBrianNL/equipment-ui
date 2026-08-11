@@ -56,22 +56,33 @@ PY
 # workshop.txt carries the item id once Steam assigns one. Publishing again with
 # an empty id= creates a SECOND item instead of updating the first.
 mkdir -p "$UP"
-if [ -f "$UP/workshop.txt" ] && grep -q '^id=[0-9]' "$UP/workshop.txt"; then
-    cp "$UP/workshop.txt" /tmp/eq-workshop.txt
-    echo "  bestaande workshop.txt bewaard (id blijft staan)"
+if grep -q '^id=[0-9]' build/workshop.txt; then
+    # build/ has the id under version control, so it wins. Preferring the staged
+    # copy instead meant every description edit was silently thrown away here.
+    cp build/workshop.txt /tmp/eq-workshop.txt
+    echo "  workshop.txt uit build/ ($(grep '^id=' build/workshop.txt))"
+elif [ -f "$UP/workshop.txt" ] && grep -q '^id=[0-9]' "$UP/workshop.txt"; then
+    # No id in build/ yet: keep this description, take the id Steam wrote back.
+    ID=$(grep '^id=' "$UP/workshop.txt")
+    sed "s|^id=.*|$ID|" build/workshop.txt > /tmp/eq-workshop.txt
+    echo "  $ID overgenomen uit de staging, beschrijving uit build/"
 else
     cp build/workshop.txt /tmp/eq-workshop.txt
-    if grep -q '^id=[0-9]' build/workshop.txt; then
-        echo "  workshop.txt uit build/ ($(grep '^id=' build/workshop.txt))"
-    else
-        echo "  workshop.txt aangemaakt (id= nog leeg, dit wordt een NIEUW item)"
-    fi
+    echo "  workshop.txt aangemaakt (id= nog leeg, dit wordt een NIEUW item)"
 fi
 rm -rf "$UP"
 cp -R dist/EquipmentUI "$UP"
 cp /tmp/eq-workshop.txt "$UP/workshop.txt"
 find "$UP" -name '._*' -delete 2>/dev/null || true
 
+# The game does not load anything out of the Workshop folder, that one only
+# feeds the uploader. Testing in singleplayer needs the mod in mods/.
+LOCAL="$HOME/Zomboid/mods/EquipmentUI"
+rm -rf "$LOCAL"
+cp -R mod/EquipmentUI "$LOCAL"
+find "$LOCAL" -name '._*' -delete 2>/dev/null || true
+
 echo
 echo "klaar:"
-echo "  $UP"
+echo "  spelen:   $LOCAL"
+echo "  uploaden: $UP"

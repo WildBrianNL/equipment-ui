@@ -1,4 +1,5 @@
 require ("ISUI/ISPanelJoypad")
+require ("ISUI/ISUI3DModel")
 local EquipmentSlot = require("EquipmentUI/UI/Slots/EquipmentSlot")
 local EquipmentSuperSlot = require("EquipmentUI/UI/Slots/EquipmentSuperSlot")
 local WeaponSlot = require("EquipmentUI/UI/Slots/WeaponSlot")
@@ -12,11 +13,33 @@ local Skin = require("EquipmentUI/UI/Skin")
 local MALE_BODY_TEX = getTexture("media/ui/defense/male_base.png")
 local FEMALE_BODY_TEX = getTexture("media/ui/defense/female_base.png")
 
+-- The doll box both skins are laid out around lives in Settings, since the
+-- layout offsets are derived from it. Whatever draws inside it, it stays put.
+
+-- The modern skin puts the player's own 3D character in that box instead of the
+-- outline. Vanilla frames a full body with setZoom(-3) on a panel half as wide
+-- as it is tall (CharacterCreationAvatar:setFacePreview), and the doll box here
+-- is narrower than that, so the model gets its own width and is centred on the
+-- outline's axis. These four are the tuning knobs: framing a 3D camera is a
+-- look-at-it-and-nudge job, not something to derive.
+-- Both the worn item rows and the hotbar wrap after five.
+local HOTBAR_SLOTS_PER_ROW = 5
+
+local MODEL_ZOOM = -3
+local MODEL_Y_OFFSET = 0
+local MODEL_WIDTH = 151
+
 ---@class BodySlotDisplay : ISPanelJoypad
 ---@field public inventoryPane ISInventoryPane
 ---@field public playerNum integer
 ---@field public char IsoPlayer
 ---@field public bodyOutline Texture
+---@field public avatar ISUI3DModel
+---@field public avatarSignature number what the model was last built for
+---@field public hotbarScale number what the hotbar row was last laid out for
+---@field public hotbarHidden boolean
+---@field public hotbarCount number
+---@field public hotbarBaseY number
 ---@field public dynamicEquipmentY number
 ---@field public dynamicSlotsByBodyLocation table<ItemBodyLocation, EquipmentSlot>
 ---@field public dynamicSlotPool EquipmentSlot[]
@@ -61,18 +84,57 @@ end
 
 function BodySlotDisplay:createChildren()
     ISPanelJoypad.createChildren(self);
+    self:createAvatar();
     self:createEquipmentSlots();
     self:createWeaponSlots();
 
     table.insert(SETTINGS.OnScaleChanged, function()
+        -- Width first. Everything below lays itself out against it, and with
+        -- setWidth last the hotbar was centred on the width belonging to the
+        -- previous scale, which parked it off to one side.
+        self:setWidth(SETTINGS.EQUIPMENT_WIDTH)
+
         local hotbar = getPlayerHotbar(self.playerNum)
         self:updateDynamicEquipmentSlots()
         self:updateHotbarSlots(hotbar)
-        self:setWidth(SETTINGS.EQUIPMENT_WIDTH)
+        self:layoutAvatar()
     end)
 
     self:updateSlots()
     self:updateDynamicEquipmentSlots()
+end
+
+--- The player's own character, standing where the classic skin draws its
+--- outline. Created before the slots so they render on top of it, and left
+--- hidden until the modern skin asks for it.
+---
+--- Same call order as the vanilla character screen (ISCharacterScreen:create):
+--- setVisible instantiates the java object, so nothing may be set on it before
+--- that call.
+function BodySlotDisplay:createAvatar()
+    self.avatar = ISUI3DModel:new(0, 0, MODEL_WIDTH, SETTINGS.DOLL_HEIGHT);
+    self.avatar:setVisible(false);
+    self:addChild(self.avatar);
+    self.avatar:setState("idle");
+    self.avatar:setDirection(IsoDirections.S);
+    self.avatar:setIsometric(false);
+    self.avatar:setZoom(MODEL_ZOOM);
+    self.avatar:setYOffset(MODEL_Y_OFFSET);
+    self.avatar:setCharacter(self.char);
+    self:layoutAvatar();
+end
+
+--- Keeps the model box centred on the outline it replaces, at any ui scale.
+function BodySlotDisplay:layoutAvatar()
+    if not self.avatar then
+        return
+    end
+    local scale = SETTINGS.SCALE
+    local width = MODEL_WIDTH * scale
+    self.avatar:setX(SETTINGS.EQUIPMENT_UI_X_OFFSET + (SETTINGS.DOLL_WIDTH * scale - width) / 2);
+    self.avatar:setY(SETTINGS.EQUIPMENT_UI_Y_OFFSET);
+    self.avatar:setWidth(width);
+    self.avatar:setHeight(SETTINGS.DOLL_HEIGHT * scale);
 end
 
 function BodySlotDisplay:createEquipmentSlots()
@@ -184,10 +246,12 @@ function BodySlotDisplay:updateSlots()
     end
 
     local wornItems = self.char:getWornItems()
+    local signature = 0
     for i=1,wornItems:size() do
         local wornItem = wornItems:get(i-1)
         local bodyLocation = wornItem:getLocation()
-        
+        signature = (signature * 31 + wornItem:getItem():getID()) % 1000000007
+
         local slotList = self.superSlotsByBodyLocation[bodyLocation]
         if slotList then
             for _, slot in pairs(slotList) do
@@ -199,12 +263,45 @@ function BodySlotDisplay:updateSlots()
             self.dynamicSlotsByBodyLocation[bodyLocation]:setItem(wornItem:getItem())
         end
     end
+
+    -- Held items show on the model too, so a weapon swap counts as a change.
+    local primary = self.char:getPrimaryHandItem()
+    local secondary = self.char:getSecondaryHandItem()
+    signature = (signature * 31 + (primary and primary:getID() or 0)) % 1000000007
+    signature = (signature * 31 + (secondary and secondary:getID() or 0)) % 1000000007
+
+    self:refreshAvatar(signature)
+end
+
+--- The 3D model keeps wearing whatever it was handed, so it has to be told the
+--- character changed clothes. This runs every frame, hence the cheap integer
+--- signature: only a real change pays for the rebuild. Handing it nil first
+--- forces that rebuild, since the character object itself never changes.
+---@param signature number
+function BodySlotDisplay:refreshAvatar(signature)
+    if signature == self.avatarSignature then
+        return
+    end
+    self.avatarSignature = signature
+
+    if not self.avatar then
+        return
+    end
+    self.avatar:setCharacter(nil);
+    self.avatar:setCharacter(self.char);
 end
 
 function BodySlotDisplay:updateHotbarSlots(hotbar)
     if not hotbar then
         return
     end
+
+    -- Everything this layout depends on, stamped so prerender can tell when it
+    -- has gone stale. See the note there.
+    self.hotbarScale = SETTINGS.SCALE
+    self.hotbarHidden = SETTINGS.HIDE_HOTBAR
+    self.hotbarCount = #hotbar.availableSlot
+    self.hotbarBaseY = self.dynamicEquipmentY
 
     self:disableHotbarSlots()
 
@@ -215,25 +312,34 @@ function BodySlotDisplay:updateHotbarSlots(hotbar)
 
     local y = self.dynamicEquipmentY + SETTINGS.HOTBAR_SLOT_Y_OFFSET
 
+    local slots = hotbar.availableSlot
+    local total = #slots
+    local step = SETTINGS.SUPER_SLOT_SIZE + SETTINGS.HOTBAR_SLOT_MARGIN
+
     local row = 0
     local column = 0
-    local slots = hotbar.availableSlot
     for i, slot in ipairs(slots) do
-        if column >= 5 then
+        if column >= HOTBAR_SLOTS_PER_ROW then
             column = 0
             row = row + 1
         end
 
+        -- Centre every row under the doll. A fixed left offset only lined up
+        -- with a full row of five, so the usual three or four sat well to the
+        -- left of everything above them.
+        local inThisRow = math.min(HOTBAR_SLOTS_PER_ROW, total - row * HOTBAR_SLOTS_PER_ROW)
+        local rowWidth = (inThisRow * SETTINGS.SUPER_SLOT_SIZE) + ((inThisRow - 1) * SETTINGS.HOTBAR_SLOT_MARGIN)
+
         local newSlot = self:createHotbarSlot(hotbar)
-        newSlot:setX(SETTINGS.HOTBAR_SLOT_X_OFFSET + (column * (SETTINGS.SUPER_SLOT_SIZE + SETTINGS.HOTBAR_SLOT_MARGIN)));
-        newSlot:setY(y + (row * (SETTINGS.SUPER_SLOT_SIZE + SETTINGS.HOTBAR_SLOT_MARGIN)));
+        newSlot:setX(((SETTINGS.EQUIPMENT_WIDTH - rowWidth) / 2) + (column * step));
+        newSlot:setY(y + (row * step));
 
         newSlot.index = i
 
         column = column + 1
     end
 
-    local newHeight = y + ((row + 1) * (SETTINGS.SUPER_SLOT_SIZE + SETTINGS.HOTBAR_SLOT_MARGIN)) + SETTINGS.EQUIPMENT_UI_BOTTOM_PADDING
+    local newHeight = y + ((row + 1) * step) + SETTINGS.EQUIPMENT_UI_BOTTOM_PADDING
     self:setHeight(newHeight)
 end
 
@@ -264,11 +370,17 @@ function BodySlotDisplay:disableHotbarSlots()
 end
 
 function BodySlotDisplay:prerender()
-    self:renderHeaderCentered(getText("UI_equipment_equipment"), 12)
+    self:renderHeaderCentered(getText("UI_equipment_equipment"), SETTINGS.HEADER_LINE_Y)
     if not SETTINGS.HIDE_HOTBAR then
-        self:renderHeaderCentered(getText("UI_equipment_hotbar"), self.dynamicEquipmentY + 12)
+        self:renderHeaderCentered(getText("UI_equipment_hotbar"), self.dynamicEquipmentY + SETTINGS.HEADER_LINE_Y)
     end
-    self:drawTextureScaledUniform(self.bodyOutline, SETTINGS.EQUIPMENT_UI_X_OFFSET, SETTINGS.EQUIPMENT_UI_Y_OFFSET, SETTINGS.SCALE, 1, 1, 1, 1);
+    -- One doll, two skins: the modern one shows the character itself, the
+    -- classic one the flat outline. Checked every frame because the option can
+    -- be toggled while the panel is open.
+    self.avatar:setVisible(SETTINGS.MODERN_SKIN);
+    if not SETTINGS.MODERN_SKIN then
+        self:drawTextureScaledUniform(self.bodyOutline, SETTINGS.EQUIPMENT_UI_X_OFFSET, SETTINGS.EQUIPMENT_UI_Y_OFFSET, SETTINGS.SCALE, 1, 1, 1, 1);
+    end
 
     -- Refresh equipped item info each frame
     -- OnClothingUpdated doesn't always fire when expected
@@ -282,29 +394,43 @@ function BodySlotDisplay:prerender()
     end
 
     local hotbar = getPlayerHotbar(self.playerNum)
-    if hotbar and not hotbar.notloc_onRefresh then
-        hotbar.notloc_onRefresh = function(hotbar)
+    if hotbar then
+        -- Take the refresh hook over rather than leaving it with whoever got
+        -- there first. A rebuilt inventory page makes a second panel, and the
+        -- old one kept the hook, so the live panel never heard about item
+        -- changes at all.
+        if hotbar.notloc_onRefreshOwner ~= self then
+            hotbar.notloc_onRefreshOwner = self
+            hotbar.notloc_onRefresh = function(hb)
+                self:updateHotbarSlots(hb)
+            end
+        end
+
+        -- Lay the row out whenever anything it sits on has moved, instead of
+        -- waiting for an event. The rest of this panel is rebuilt every frame;
+        -- the hotbar was the one part that was not, and it is the one part that
+        -- kept ending up at the previous scale, off centre, or missing. These
+        -- four comparisons are the whole reason it cannot happen again.
+        if self.hotbarScale ~= SETTINGS.SCALE
+                or self.hotbarHidden ~= SETTINGS.HIDE_HOTBAR
+                or self.hotbarCount ~= #hotbar.availableSlot
+                or self.hotbarBaseY ~= self.dynamicEquipmentY then
             self:updateHotbarSlots(hotbar)
         end
-        self:updateHotbarSlots(hotbar)
     end
-end
-
-function BodySlotDisplay:renderHeader(text, height)
-    local hotbarTextW = getTextManager():MeasureStringX(UIFont.Small, text);
-    local hotbarTextH = getTextManager():getFontHeight(UIFont.Small);
-    self:drawText(text, 8, height - hotbarTextH/2, 1, 1, 1, 1, UIFont.Small);
-    self:drawRectBorder(12 + hotbarTextW, height, self.width - 24 - hotbarTextW, 1, 1, 1, 1, 1);
 end
 
 function BodySlotDisplay:renderHeaderCentered(text, height)
     local hotbarTextW = getTextManager():MeasureStringX(UIFont.Small, text);
     local hotbarTextH = getTextManager():getFontHeight(UIFont.Small);
     local lineAlpha = Skin.get().headerLineAlpha
-    self:drawText(text, self.width/2 - hotbarTextW/2, height - hotbarTextH/2, 1, 1, 1, 1, UIFont.Small);
+    -- Centred on the content width rather than on self.width, which is a frame
+    -- behind after a scale change and 12 wider while a scrollbar is up.
+    local center = SETTINGS.EQUIPMENT_WIDTH / 2
+    self:drawText(text, center - hotbarTextW/2, height - hotbarTextH/2, 1, 1, 1, 1, UIFont.Small);
     -- two borders, one on each side
-    self:drawRectBorder(12, height, self.width/2 - hotbarTextW/2 - 18, 1, lineAlpha, 1, 1, 1);
-    self:drawRectBorder(self.width/2 + hotbarTextW/2 + 6, height, self.width/2 - hotbarTextW/2 - 18, 1, lineAlpha, 1, 1, 1);
+    self:drawRectBorder(12, height, center - hotbarTextW/2 - 18, 1, lineAlpha, 1, 1, 1);
+    self:drawRectBorder(center + hotbarTextW/2 + 6, height, center - hotbarTextW/2 - 18, 1, lineAlpha, 1, 1, 1);
 end
 
 function BodySlotDisplay:onMouseDown(x, y)

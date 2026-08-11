@@ -3,6 +3,7 @@ local c = require ("EquipmentUI/Settings")
 local ControllerNode = require("Notloc/UI/ControllerNode")
 local EquipmentSlot = require("EquipmentUI/UI/Slots/EquipmentSlot")
 local DragAndDrop = require("EquipmentUI/DragAndDrop")
+local Skin = require("EquipmentUI/UI/Skin")
 
 local BG_COLOR = {r=1, g=1, b=1}
 local TWO_HAND_OFFSET = 1.3;
@@ -107,12 +108,17 @@ function WeaponSlot:prerender()
         self.draw2hSlot = false;
     end
 
-    self:drawTextureScaledUniform(tex, 0, 0, c.SCALE, 1, r,g,b);
+    -- These two circles are the biggest shapes on the doll, so an empty hand
+    -- has to fade with the rest of the modern skin or it takes over the panel.
+    local skin = Skin.forSlot(item ~= nil, self:isMouseOver() or hasControllerFocus)
+    local alpha = item and skin.texAlphaOccupied or skin.texAlphaEmpty
+
+    self:drawTextureScaledUniform(tex, 0, 0, c.SCALE, alpha, r,g,b);
 
     if self.draw2hSlot then
         self:bringToTop()
         self:setWidth(c.WEAPON_SLOT_SIZE * (TWO_HAND_OFFSET+1))
-        self:drawTextureScaledUniform(self.primaryTexture, c.WEAPON_SLOT_SIZE * TWO_HAND_OFFSET, 0, c.SCALE, 1, c.GOOD_COLOR.r, c.GOOD_COLOR.g, c.GOOD_COLOR.b);
+        self:drawTextureScaledUniform(self.primaryTexture, c.WEAPON_SLOT_SIZE * TWO_HAND_OFFSET, 0, c.SCALE, alpha, c.GOOD_COLOR.r, c.GOOD_COLOR.g, c.GOOD_COLOR.b);
     else
         self:setWidth(c.WEAPON_SLOT_SIZE)
     end

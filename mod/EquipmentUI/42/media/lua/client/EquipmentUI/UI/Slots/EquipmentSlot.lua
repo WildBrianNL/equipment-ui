@@ -6,7 +6,11 @@ local ClothingItemExtraService = require("EquipmentUI/ClothingItemExtraService")
 local Skin = require("EquipmentUI/UI/Skin")
 
 local BG_COLOR = {r=0, g=0, b=0, a=0.95}
-local MODERN_EMPTY_BG_COLOR = {r=0, g=0, b=0, a=0.75}
+
+-- One table, refilled from the skin just before ISPanel reads it, so an empty
+-- slot can fade out and come back without allocating a colour every frame for
+-- every slot.
+local EMPTY_BG_COLOR = {r=0, g=0, b=0, a=0}
 
 ---@class EquipmentSlot : ISPanel
 ---@field public item InventoryItem
@@ -71,11 +75,18 @@ end
 
 function EquipmentSlot:prerender()
     local hasControllerFocus = self.controllerNode and self.controllerNode.isFocused
-    local emptyBackground = (Settings.MODERN_SKIN and not self.item) and MODERN_EMPTY_BG_COLOR or BG_COLOR
-    self.backgroundColor = hasControllerFocus and ControllerNode.FOCUS_COLOR or emptyBackground
+    local revealed = self:isMouseOver() or hasControllerFocus
+    local skin = Skin.forSlot(self.item ~= nil, revealed)
+
+    local background = BG_COLOR
+    if not self.item then
+        EMPTY_BG_COLOR.a = skin.emptySlotBackgroundAlpha
+        background = EMPTY_BG_COLOR
+    end
+    self.backgroundColor = hasControllerFocus and ControllerNode.FOCUS_COLOR or background
     ISPanel.prerender(self);
 
-    local hoverAlpha = Skin.get().hoverAlpha
+    local hoverAlpha = skin.hoverAlpha
     if hoverAlpha > 0 and self:isMouseOver() then
         self:drawRect(1, 1, self.width-2, self.height-2, hoverAlpha, 1, 1, 1);
     end
@@ -86,7 +97,14 @@ function EquipmentSlot:prerender()
         if defaultBodyLocation then
             local conflicts = defaultBodyLocation == self.bodyLocation or self.bodyLocationGroup:isExclusive(defaultBodyLocation, self.bodyLocation)
             if conflicts then
-                self:drawRect(1, 1, self.width-2, self.height-2, 0.5, 1, 0, 0);
+                -- Modern borrows the colour language of the super slots: yellow
+                -- where the item lands and replaces what is there, red for the
+                -- pieces that come off to make room. Classic keeps its red.
+                local col = Settings.BAD_COLOR
+                if Settings.MODERN_SKIN and defaultBodyLocation == self.bodyLocation then
+                    col = Settings.MIDDLE_COLOR
+                end
+                self:drawRect(1, 1, self.width-2, self.height-2, 0.5, col.r, col.g, col.b);
             end
         end
     end
