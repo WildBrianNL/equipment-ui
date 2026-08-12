@@ -49,6 +49,7 @@ local ARROW_RIGHT_TEX = getTexture("media/ui/ArrowRight.png")
 ---@field public inspecting boolean slots stepped aside for a look at the outfit
 ---@field public posed boolean turned with the arrows and held there
 ---@field public wasPeeking boolean was the doll being dragged last frame
+---@field public lastRenderMs number when this panel last drew a frame
 ---@field public hotbarScale number what the hotbar row was last laid out for
 ---@field public hotbarHidden boolean
 ---@field public hotbarCount number
@@ -216,6 +217,17 @@ function BodySlotDisplay:isInspecting()
     if not SETTINGS.MODERN_SKIN or not self.avatar then
         return false
     end
+
+    -- This runs every frame the panel is on screen and not once while it is
+    -- away, so a gap in it means the inventory was closed and opened again. A
+    -- pose belongs to the look you are having now, so a fresh window starts
+    -- facing front with everything back.
+    local now = getTimestampMs()
+    if self.lastRenderMs and now - self.lastRenderMs > 500 then
+        self.posed = false
+        self.avatar:setDirection(IsoDirections.S)
+    end
+    self.lastRenderMs = now
 
     local peeking = self.avatar.mouseDown == true
     if self.wasPeeking and not peeking then
