@@ -220,6 +220,15 @@ function EquipmentSuperSlot:prerender()
     -- Controller focus counts as hovering, otherwise a modern-skin slot that has
     -- faded out cannot be found with a gamepad at all.
     local hovered = self:isMouseOver() or hasControllerFocus
+
+    -- While the doll is turned, every slot draws as if it were empty: the item
+    -- icons come off the body so the outfit is visible, but the outline stays.
+    -- Blanking them out completely reads as the panel having broken.
+    if self.bodySlotDisplay.inspecting then
+        Skin.drawSlot(self, Settings.SUPER_SLOT_SIZE, Settings.SUPER_SLOT_SIZE, false, bgColor, hovered);
+        return
+    end
+
     if itemCount > 0 then
         local slotWidth = (itemCount > 1 and Settings.SUPER_SLOT_SIZE + Settings.SUPER_SLOT_SUB_ITEM_WIDTH or Settings.SUPER_SLOT_SIZE);
         Skin.drawSlot(self, slotWidth, Settings.SUPER_SLOT_SIZE, true, bgColor, hovered);
@@ -251,6 +260,12 @@ function EquipmentSuperSlot:prerender()
 end
 
 function EquipmentSuperSlot:render()
+    -- Nothing over the body while the doll is turned: no icons, no slot names,
+    -- no tooltips. Turn back to the front and it is all there again.
+    if self.bodySlotDisplay.inspecting then
+        return
+    end
+
     --if the mouse is over the super slot, draw the name of the slot
     if self:isMouseOver() or self.controllerNode.isFocused then
         local name = getText(self.slotDefinition.name);

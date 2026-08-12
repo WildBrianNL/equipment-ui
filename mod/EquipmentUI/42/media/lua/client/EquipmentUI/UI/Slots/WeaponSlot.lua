@@ -110,8 +110,10 @@ function WeaponSlot:prerender()
 
     -- These two circles are the biggest shapes on the doll, so an empty hand
     -- has to fade with the rest of the modern skin or it takes over the panel.
-    local skin = Skin.forSlot(item ~= nil, self:isMouseOver() or hasControllerFocus)
-    local alpha = item and skin.texAlphaOccupied or skin.texAlphaEmpty
+    -- A turned doll counts as empty: the outline stays, what is held does not.
+    local filled = item ~= nil and not self.bodySlotDisplay.inspecting
+    local skin = Skin.forSlot(filled, self:isMouseOver() or hasControllerFocus)
+    local alpha = filled and skin.texAlphaOccupied or skin.texAlphaEmpty
 
     self:drawTextureScaledUniform(tex, 0, 0, c.SCALE, alpha, r,g,b);
 
@@ -125,6 +127,10 @@ function WeaponSlot:prerender()
 end
 
 function WeaponSlot:render()
+    if self.bodySlotDisplay.inspecting then
+        return
+    end
+
     local item = self:getHandItem();
     if not item then
         return

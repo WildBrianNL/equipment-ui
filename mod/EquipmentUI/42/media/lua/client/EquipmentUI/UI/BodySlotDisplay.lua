@@ -44,7 +44,6 @@ local ARROW_RIGHT_TEX = getTexture("media/ui/ArrowRight.png")
 ---@field public bodyOutline Texture
 ---@field public avatar ISUI3DModel
 ---@field public avatarSignature number what the model was last built for
----@field public avatarDirection IsoDirections which way the doll is facing
 ---@field public turnLeftButton ISButton
 ---@field public turnRightButton ISButton
 ---@field public inspecting boolean doll turned away, slots stepped aside
@@ -135,8 +134,6 @@ function BodySlotDisplay:createAvatar()
     self.avatar:setZoom(MODEL_ZOOM);
     self.avatar:setYOffset(MODEL_Y_OFFSET);
     self.avatar:setCharacter(self.char);
-
-    self.avatarDirection = IsoDirections.S;
     self:layoutAvatar();
 end
 
@@ -165,6 +162,10 @@ function BodySlotDisplay:createTurnButton(texture, internal)
     return button;
 end
 
+--- The model owns which way it is facing, and nothing here keeps a second copy.
+--- It is also turned by dragging it, which ISUI3DModel handles on its own and
+--- says nothing about, so a copy here would go stale the moment anyone used the
+--- mouse instead of these buttons.
 ---@param button ISButton
 function BodySlotDisplay:onTurnCharacter(button)
     local direction = self.avatar:getDirection();
@@ -173,7 +174,6 @@ function BodySlotDisplay:onTurnCharacter(button)
     else
         direction = direction:RotRight();
     end
-    self.avatarDirection = direction;
     self.avatar:setDirection(direction);
 end
 
@@ -195,23 +195,22 @@ function BodySlotDisplay:layoutTurnButtons()
     end
 end
 
---- Turned away from the front, you are looking at the outfit rather than
---- managing it, so everything drawn over the body gets out of the way. Picking
---- an item up brings it all straight back, otherwise there would be nothing to
---- drop onto. Visibility is only touched when the state actually flips, not
---- every frame.
----@param inspecting boolean
-function BodySlotDisplay:setInspecting(inspecting)
-    if inspecting == self.inspecting then
-        return
+--- Is the doll turned away from the front, meaning the player is looking at the
+--- outfit rather than managing it?
+---
+--- Read from the model, never from a field of our own: it is turned both by the
+--- arrows and by dragging it, and only the model hears about both.
+---@return boolean
+function BodySlotDisplay:isInspecting()
+    if not SETTINGS.MODERN_SKIN or not self.avatar then
+        return false
     end
-    self.inspecting = inspecting
-
-    for _, superSlot in ipairs(self.superSlots) do
-        superSlot:setVisible(not inspecting);
+    -- Something in hand needs somewhere to go, so the grid comes back for as
+    -- long as the drag lasts however the doll is standing.
+    if DragAndDrop.isDragging() then
+        return false
     end
-    self.primarySlot:setVisible(not inspecting);
-    self.secondarySlot:setVisible(not inspecting);
+    return self.avatar:getDirection() ~= IsoDirections.S
 end
 
 --- Keeps the model box centred on the outline it replaces, at any ui scale.
@@ -378,11 +377,12 @@ function BodySlotDisplay:refreshAvatar(signature)
     if not self.avatar then
         return
     end
+    -- A rebuilt model faces south again. Without putting the direction back,
+    -- taking a jacket off while looking at your own back spins you to the front.
+    local direction = self.avatar:getDirection();
     self.avatar:setCharacter(nil);
     self.avatar:setCharacter(self.char);
-    -- A rebuilt model faces south again. Without this, taking a jacket off
-    -- while looking at your own back spins you round to the front.
-    self.avatar:setDirection(self.avatarDirection);
+    self.avatar:setDirection(direction);
 end
 
 function BodySlotDisplay:updateHotbarSlots(hotbar)
@@ -475,9 +475,9 @@ function BodySlotDisplay:prerender()
     self.avatar:setVisible(modern);
     self.turnLeftButton:setVisible(modern);
     self.turnRightButton:setVisible(modern);
-    self:setInspecting(modern
-        and self.avatarDirection ~= IsoDirections.S
-        and not DragAndDrop.isDragging());
+
+    -- Worked out once a frame, here, before any slot draws itself with it.
+    self.inspecting = self:isInspecting();
 
     if not modern then
         self:drawTextureScaledUniform(self.bodyOutline, SETTINGS.EQUIPMENT_UI_X_OFFSET, SETTINGS.EQUIPMENT_UI_Y_OFFSET, SETTINGS.SCALE, 1, 1, 1, 1);
