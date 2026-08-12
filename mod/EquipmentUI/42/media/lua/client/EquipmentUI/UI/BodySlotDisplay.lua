@@ -14,18 +14,17 @@ local DragAndDrop = require("EquipmentUI/DragAndDrop")
 local MALE_BODY_TEX = getTexture("media/ui/defense/male_base.png")
 local FEMALE_BODY_TEX = getTexture("media/ui/defense/female_base.png")
 
--- The doll box both skins are laid out around lives in Settings, since the
--- layout offsets are derived from it. Whatever draws inside it, it stays put.
-
--- The modern skin puts the player's own 3D character in that box instead of the
--- outline. Vanilla frames a full body with setZoom(-3) on a panel half as wide
--- as it is tall (CharacterCreationAvatar:setFacePreview), and the doll box here
--- is narrower than that, so the model gets its own width and is centred on the
--- outline's axis. These four are the tuning knobs: framing a 3D camera is a
--- look-at-it-and-nudge job, not something to derive.
 -- Both the worn item rows and the hotbar wrap after five.
 local HOTBAR_SLOTS_PER_ROW = 5
 
+-- The doll box that both skins are laid out around lives in Settings, since the
+-- offsets below it are derived from it. The modern skin puts the player's own 3D
+-- character in that box instead of the outline. Vanilla frames a full body with
+-- setZoom(-3) on a panel half as wide as it is tall (see
+-- CharacterCreationAvatar:setFacePreview) and the doll box is narrower than
+-- that, so the model gets its own width and is centred on the outline's axis.
+-- These three are the tuning knobs: framing a 3D camera is a look-at-it-and-
+-- nudge job, not something to derive.
 local MODEL_ZOOM = -3
 local MODEL_Y_OFFSET = 0
 local MODEL_WIDTH = 151
@@ -202,7 +201,12 @@ function BodySlotDisplay:layoutTurnButtons()
     end
 end
 
---- Is the player looking at the outfit rather than managing it?
+--- Works out whether the player is looking at the outfit rather than managing
+--- it, and leaves the answer in self.inspecting for the slots to draw with.
+---
+--- Call this exactly once a frame, from prerender, and never as a question:
+--- it watches for edges (a drag being released, the window coming back) and a
+--- second call in the same frame would swallow them.
 ---
 --- The two ways of turning the doll mean different things, so they clear
 --- differently. Dragging it with the mouse is a peek: the slots are away while
@@ -212,16 +216,12 @@ end
 ---
 --- Whether the doll is being dragged is read off the model itself, which is the
 --- only thing that knows: ISUI3DModel handles that drag internally.
----@return boolean
-function BodySlotDisplay:isInspecting()
-    if not SETTINGS.MODERN_SKIN or not self.avatar then
-        return false
-    end
-
+function BodySlotDisplay:updateInspecting()
     -- This runs every frame the panel is on screen and not once while it is
     -- away, so a gap in it means the inventory was closed and opened again. A
     -- pose belongs to the look you are having now, so a fresh window starts
-    -- facing front with everything back.
+    -- facing front with everything back. A long enough stall does the same,
+    -- which is a fair reading of "you have been away".
     local now = getTimestampMs()
     if self.lastRenderMs and now - self.lastRenderMs > 500 then
         self.posed = false
@@ -237,13 +237,10 @@ function BodySlotDisplay:isInspecting()
 
     -- Something in hand needs somewhere to go, so the grid comes back for as
     -- long as that drag lasts, however the doll is standing.
-    if DragAndDrop.isDragging() then
-        return false
-    end
-    if peeking then
-        return true
-    end
-    return self.posed == true and self.avatar:getDirection() ~= IsoDirections.S
+    local turned = self.posed == true and self.avatar:getDirection() ~= IsoDirections.S
+    self.inspecting = SETTINGS.MODERN_SKIN
+        and not DragAndDrop.isDragging()
+        and (peeking or turned)
 end
 
 --- Keeps the model box centred on the outline it replaces, at any ui scale.
@@ -509,8 +506,8 @@ function BodySlotDisplay:prerender()
     self.turnLeftButton:setVisible(modern);
     self.turnRightButton:setVisible(modern);
 
-    -- Worked out once a frame, here, before any slot draws itself with it.
-    self.inspecting = self:isInspecting();
+    -- Once a frame, here, before any slot draws itself with the answer.
+    self:updateInspecting();
 
     if not modern then
         self:drawTextureScaledUniform(self.bodyOutline, SETTINGS.EQUIPMENT_UI_X_OFFSET, SETTINGS.EQUIPMENT_UI_Y_OFFSET, SETTINGS.SCALE, 1, 1, 1, 1);

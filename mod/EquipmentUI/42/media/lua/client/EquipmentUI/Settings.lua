@@ -128,10 +128,18 @@ EQUIPMENT_UI_SETTINGS.applyScale = function(self, scale)
     --
     -- These callbacks build things. The panel refills its dynamic rows and its
     -- hotbar from their pools, and every slot that gets created subscribes to
-    -- this same list from its initialise. Inserting into a table that pairs()
-    -- is walking is undefined in Lua: entries get skipped. That is why a scale
-    -- change sometimes moved half the panel and left the rest, usually the
-    -- hotbar, sitting at the previous scale until another option was touched.
+    -- this same list from its initialise, while this loop is running. Growing a
+    -- table that is being iterated is undefined in Lua; what it did here was run
+    -- those brand new subscribers in the same pass, against settings that were
+    -- only half applied. A copy makes the round deterministic: everyone who was
+    -- subscribed when it started runs exactly once, and whoever joins along the
+    -- way waits for the next one, which is fine because they were built with the
+    -- current numbers anyway.
+    --
+    -- ponytail: this list only ever grows, since nothing unsubscribes. Slots are
+    -- pooled so it settles per panel, but a rebuilt inventory page leaves the
+    -- old panel's callbacks behind for good. Give subscribers a handle and drop
+    -- them on removal if that ever shows up in a profile.
     local callbacks = {}
     for i = 1, #self.OnScaleChanged do
         callbacks[i] = self.OnScaleChanged[i]
