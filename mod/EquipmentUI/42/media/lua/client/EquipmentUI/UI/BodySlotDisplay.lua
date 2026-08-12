@@ -46,7 +46,9 @@ local ARROW_RIGHT_TEX = getTexture("media/ui/ArrowRight.png")
 ---@field public avatarSignature number what the model was last built for
 ---@field public turnLeftButton ISButton
 ---@field public turnRightButton ISButton
----@field public inspecting boolean doll turned away, slots stepped aside
+---@field public inspecting boolean slots stepped aside for a look at the outfit
+---@field public posed boolean turned with the arrows and held there
+---@field public wasPeeking boolean was the doll being dragged last frame
 ---@field public hotbarScale number what the hotbar row was last laid out for
 ---@field public hotbarHidden boolean
 ---@field public hotbarCount number
@@ -175,6 +177,10 @@ function BodySlotDisplay:onTurnCharacter(button)
         direction = direction:RotRight();
     end
     self.avatar:setDirection(direction);
+
+    -- Turning with the arrows is deliberate, so the pose is held and the slots
+    -- stay away until the doll faces front again.
+    self.posed = direction ~= IsoDirections.S;
 end
 
 --- Bottom corners of the doll box, clear of the feet slot between them.
@@ -195,22 +201,37 @@ function BodySlotDisplay:layoutTurnButtons()
     end
 end
 
---- Is the doll turned away from the front, meaning the player is looking at the
---- outfit rather than managing it?
+--- Is the player looking at the outfit rather than managing it?
 ---
---- Read from the model, never from a field of our own: it is turned both by the
---- arrows and by dragging it, and only the model hears about both.
+--- The two ways of turning the doll mean different things, so they clear
+--- differently. Dragging it with the mouse is a peek: the slots are away while
+--- you hold it and back the moment you let go, wherever it ended up. The arrows
+--- are a pose: the slots stay away until it faces front again. Whichever you
+--- used last is the one that counts, so letting go of a drag also drops a pose.
+---
+--- Whether the doll is being dragged is read off the model itself, which is the
+--- only thing that knows: ISUI3DModel handles that drag internally.
 ---@return boolean
 function BodySlotDisplay:isInspecting()
     if not SETTINGS.MODERN_SKIN or not self.avatar then
         return false
     end
+
+    local peeking = self.avatar.mouseDown == true
+    if self.wasPeeking and not peeking then
+        self.posed = false
+    end
+    self.wasPeeking = peeking
+
     -- Something in hand needs somewhere to go, so the grid comes back for as
-    -- long as the drag lasts however the doll is standing.
+    -- long as that drag lasts, however the doll is standing.
     if DragAndDrop.isDragging() then
         return false
     end
-    return self.avatar:getDirection() ~= IsoDirections.S
+    if peeking then
+        return true
+    end
+    return self.posed == true and self.avatar:getDirection() ~= IsoDirections.S
 end
 
 --- Keeps the model box centred on the outline it replaces, at any ui scale.
