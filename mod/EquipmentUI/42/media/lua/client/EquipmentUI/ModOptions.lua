@@ -44,19 +44,13 @@ for _, scale in ipairs(SCALES) do
     uiScaleDropdown:addItem(scaleLabel(scale), scale == DEFAULT_SCALE)
 end
 
-local wookiePresent = getActivatedMods():contains("WookieeGamepadSupport") or getActivatedMods():contains("\\WookieeGamepadSupport")
+-- Built from the bind list itself, so the position the option saves always
+-- means the button on the same row. Two hand-kept lists is how the toggle came
+-- to be bound to something else entirely.
 local toggleUiControllerBindDropdown = EquipmentUIModOptions:addComboBox("TOGGLE_UI_CONTROLLER_BIND_INDEX", getText("UI_equipment_options_toggle_ui_controller_bind"), "tooltip")
-toggleUiControllerBindDropdown:addItem(" A  /  X ", false)
-toggleUiControllerBindDropdown:addItem(" B  /  O ", false)
-toggleUiControllerBindDropdown:addItem(" X  /  [ ] ", false)
-toggleUiControllerBindDropdown:addItem(" Y  /  /\\ ", false)
-toggleUiControllerBindDropdown:addItem(" LB /  L1 ", false)
-toggleUiControllerBindDropdown:addItem(" RB /  R1 ", false)
-toggleUiControllerBindDropdown:addItem("  < /  - ", not wookiePresent)
-toggleUiControllerBindDropdown:addItem("  > /  + ", false)
-toggleUiControllerBindDropdown:addItem(" LS /  L3 ", wookiePresent)
-toggleUiControllerBindDropdown:addItem(" RS /  R3 ", false)
--- Use left and right triangles as iconography for the start and select buttons
+for index, bind in ipairs(EQUIPMENT_UI_SETTINGS.CONTROLLER_BINDS) do
+    toggleUiControllerBindDropdown:addItem(bind.label, index == EQUIPMENT_UI_SETTINGS.DEFAULT_CONTROLLER_BIND)
+end
 
 function EquipmentUIModOptions:apply()
     -- Order matters. applyScale is the one that fires OnScaleChanged, and that

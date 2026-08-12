@@ -163,12 +163,53 @@ end
 EQUIPMENT_UI_SETTINGS:applyModernSkin(false)
 
 -- TOGGLE UI CONTROLLER BIND
-local DEFAULT_CONTROLLER_BIND = isModPresent("WookieeGamepadSupport") and 9 or 7
+--
+-- The buttons the panel toggle can be bound to, in the order the dropdown shows
+-- them. Label and button live in the same row on purpose: the option stores a
+-- position in this list, and a list that can drift from its meaning is how this
+-- ended up bound to the wrong thing in the first place.
+--
+-- The button is held as a name, not as a value. Build 42 turned the joypad
+-- constants into enum values (Joypad.AButton is JoypadButton.A, an object), and
+-- vanilla builds that table at boot, possibly after this file has loaded. So it
+-- is looked up when a button is actually pressed, never here.
+EQUIPMENT_UI_SETTINGS.CONTROLLER_BINDS = {
+    { label = " A  /  X ",   joypad = "AButton" },
+    { label = " B  /  O ",   joypad = "BButton" },
+    { label = " X  /  [ ] ", joypad = "XButton" },
+    { label = " Y  /  /\\ ", joypad = "YButton" },
+    { label = " LB /  L1 ",  joypad = "LBumper" },
+    { label = " RB /  R1 ",  joypad = "RBumper" },
+    -- Use left and right triangles as iconography for the start and select buttons
+    { label = "  < /  - ",   joypad = "Back" },
+    { label = "  > /  + ",   joypad = "Start" },
+    { label = " LS /  L3 ",  joypad = "LStickButton" },
+    { label = " RS /  R3 ",  joypad = "RStickButton" },
+}
+
+EQUIPMENT_UI_SETTINGS.DEFAULT_CONTROLLER_BIND = isModPresent("WookieeGamepadSupport") and 9 or 7
 
 EQUIPMENT_UI_SETTINGS.applyToggleUiControllerBind = function(self, bindIndex)
-    self.TOGGLE_UI_CONTROLLER_BIND = bindIndex - 1 
+    self.TOGGLE_UI_CONTROLLER_BIND = self.CONTROLLER_BINDS[bindIndex]
+        and bindIndex
+        or self.DEFAULT_CONTROLLER_BIND
 end
 
-EQUIPMENT_UI_SETTINGS:applyToggleUiControllerBind(DEFAULT_CONTROLLER_BIND)
+--- The joypad button the panel toggle is bound to.
+---
+--- Compare a pressed button against this and nothing else. Comparing against
+--- the option's number is what silently broke the bind for every controller
+--- player in Build 42: a number never equals an enum value, so the toggle did
+--- nothing at all and said nothing about it.
+---@return userdata|nil the Joypad value, or nil if the table is not up yet
+EQUIPMENT_UI_SETTINGS.getToggleUiControllerButton = function(self)
+    local bind = self.CONTROLLER_BINDS[self.TOGGLE_UI_CONTROLLER_BIND]
+    if not bind or not Joypad then
+        return nil
+    end
+    return Joypad[bind.joypad]
+end
+
+EQUIPMENT_UI_SETTINGS:applyToggleUiControllerBind(EQUIPMENT_UI_SETTINGS.DEFAULT_CONTROLLER_BIND)
 
 return EQUIPMENT_UI_SETTINGS

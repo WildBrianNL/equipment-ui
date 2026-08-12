@@ -10,7 +10,9 @@ function ISInventoryPage:onJoypadDown(button)
     local inventoryPage = getPlayerInventory(playerNum)
     if not inventoryPage then return end
 
-    if button == SETTINGS.TOGGLE_UI_CONTROLLER_BIND then
+    -- Never compare against the option's number. See getToggleUiControllerButton.
+    local toggleButton = SETTINGS:getToggleUiControllerButton()
+    if toggleButton and button == toggleButton then
         if SETTINGS.InventoryTetris then
             if inventoryPage.equipmentUiPanel.isClosed then
                 self:toggleEquipmentUIForController()

@@ -4,21 +4,19 @@
 -- Stubs just enough of the game and PZAPI to load ModOptions.lua outside PZ.
 
 local MOD_OPTIONS_PATH = "mod/EquipmentUI/42/media/lua/client/EquipmentUI/ModOptions.lua"
-
-local settings = {
-    applyScale = function(self, scale) self.SCALE = scale end,
-    applyHideEquippedItems = function(self, v) self.HIDE_EQUIPPED_ITEMS = v end,
-    applyHideHotbar = function(self, v) self.HIDE_HOTBAR = v end,
-    applyModernSkin = function(self, v) self.MODERN_SKIN = v end,
-    applyToggleUiControllerBind = function(self, v) self.BIND = v end,
-}
+local SETTINGS_PATH = "mod/EquipmentUI/42/media/lua/client/EquipmentUI/Settings.lua"
 
 -- The ini the stubbed getFileReader serves, set per test case
 local iniLines = {}
 
-_G.require = function() return settings end
 _G.getText = function(key) return key end
 _G.getActivatedMods = function() return { contains = function() return false end } end
+
+-- The real settings module rather than a hand written double. ModOptions reads
+-- the controller bind list straight out of it, and a fake of that list is
+-- exactly the kind of second copy that drifts.
+local settings = assert(loadfile(SETTINGS_PATH))()
+_G.require = function() return settings end
 
 _G.luautils = {
     split = function(str, sep)
@@ -80,6 +78,15 @@ assert(scaleOption.values[4] == "1.25x", scaleOption.values[4])
 assert(scaleOption.values[5] == "1.5x", scaleOption.values[5])
 assert(scaleOption.values[15] == "4x", scaleOption.values[15])
 assert(scaleOption.selected == 3, "1x should be the default")
+
+-- The controller dropdown is generated from the bind list, so the position the
+-- option saves is always the button on that same row.
+local bindOption = modOptions:getOption("TOGGLE_UI_CONTROLLER_BIND_INDEX")
+assert(#bindOption.values == #settings.CONTROLLER_BINDS,
+       "expected " .. #settings.CONTROLLER_BINDS .. " buttons, got " .. #bindOption.values)
+assert(bindOption.values[10] == settings.CONTROLLER_BINDS[10].label, bindOption.values[10])
+assert(bindOption.selected == settings.DEFAULT_CONTROLLER_BIND,
+       "default bind should be selected, got " .. bindOption.selected)
 
 local function loadWith(lines)
     iniLines = lines
