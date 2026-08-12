@@ -108,21 +108,29 @@ function WeaponSlot:prerender()
         self.draw2hSlot = false;
     end
 
-    -- These two circles are the biggest shapes on the doll, so an empty hand
-    -- has to fade with the rest of the modern skin or it takes over the panel.
-    -- A turned doll counts as empty: the outline stays, what is held does not.
-    local filled = item ~= nil and not self.bodySlotDisplay.inspecting
-    local skin = Skin.forSlot(filled, self:isMouseOver() or hasControllerFocus)
-    local alpha = filled and skin.texAlphaOccupied or skin.texAlphaEmpty
+    -- The width still has to settle even when nothing is drawn, or a two handed
+    -- drag that ended during a look would leave the slot stretched.
+    if self.draw2hSlot then
+        self:bringToTop()
+        self:setWidth(c.WEAPON_SLOT_SIZE * (TWO_HAND_OFFSET+1))
+    else
+        self:setWidth(c.WEAPON_SLOT_SIZE)
+    end
+
+    -- These two circles are the biggest shapes on the doll, so they come off
+    -- entirely while the doll is being looked at, and an empty hand fades with
+    -- the rest of the modern skin the rest of the time.
+    if self.bodySlotDisplay.inspecting then
+        return
+    end
+
+    local skin = Skin.forSlot(item ~= nil, self:isMouseOver() or hasControllerFocus)
+    local alpha = item and skin.texAlphaOccupied or skin.texAlphaEmpty
 
     self:drawTextureScaledUniform(tex, 0, 0, c.SCALE, alpha, r,g,b);
 
     if self.draw2hSlot then
-        self:bringToTop()
-        self:setWidth(c.WEAPON_SLOT_SIZE * (TWO_HAND_OFFSET+1))
         self:drawTextureScaledUniform(self.primaryTexture, c.WEAPON_SLOT_SIZE * TWO_HAND_OFFSET, 0, c.SCALE, alpha, c.GOOD_COLOR.r, c.GOOD_COLOR.g, c.GOOD_COLOR.b);
-    else
-        self:setWidth(c.WEAPON_SLOT_SIZE)
     end
 end
 

@@ -221,11 +221,13 @@ function EquipmentSuperSlot:prerender()
     -- faded out cannot be found with a gamepad at all.
     local hovered = self:isMouseOver() or hasControllerFocus
 
-    -- While the doll is turned, every slot draws as if it were empty: the item
-    -- icons come off the body so the outfit is visible, but the outline stays.
-    -- Blanking them out completely reads as the panel having broken.
+    -- Nothing at all over the body while the doll is being looked at. Not the
+    -- icon, not the plate, not the outline: the point is an unobstructed view of
+    -- what the survivor is wearing. The arrows stay on screen as the way back.
     if self.bodySlotDisplay.inspecting then
-        Skin.drawSlot(self, Settings.SUPER_SLOT_SIZE, Settings.SUPER_SLOT_SIZE, false, bgColor, hovered);
+        if self.expanded then
+            self:toggleExpanded();
+        end
         return
     end
 
