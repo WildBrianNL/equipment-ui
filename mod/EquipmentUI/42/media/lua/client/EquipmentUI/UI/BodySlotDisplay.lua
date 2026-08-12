@@ -9,6 +9,7 @@ local SUPER_SLOT_DEFS = require("EquipmentUI/Definitions/EquipmentSlotDefinition
 local WEAPON_SLOT_DEFS = require("EquipmentUI/Definitions/WeaponSlotDefinitions")
 local SETTINGS = require("EquipmentUI/Settings")
 local Skin = require("EquipmentUI/UI/Skin")
+local DragAndDrop = require("EquipmentUI/DragAndDrop")
 
 local MALE_BODY_TEX = getTexture("media/ui/defense/male_base.png")
 local FEMALE_BODY_TEX = getTexture("media/ui/defense/female_base.png")
@@ -29,6 +30,13 @@ local MODEL_ZOOM = -3
 local MODEL_Y_OFFSET = 0
 local MODEL_WIDTH = 151
 
+-- Turning the doll uses the game's own arrows, on the bottom corners of the
+-- model. They sit on top of it rather than under it: the panel has no vertical
+-- room to give away, that is what the scrollbar at 1x was about.
+local TURN_BUTTON_SIZE = 18
+local ARROW_LEFT_TEX = getTexture("media/ui/ArrowLeft.png")
+local ARROW_RIGHT_TEX = getTexture("media/ui/ArrowRight.png")
+
 ---@class BodySlotDisplay : ISPanelJoypad
 ---@field public inventoryPane ISInventoryPane
 ---@field public playerNum integer
@@ -36,6 +44,10 @@ local MODEL_WIDTH = 151
 ---@field public bodyOutline Texture
 ---@field public avatar ISUI3DModel
 ---@field public avatarSignature number what the model was last built for
+---@field public avatarDirection IsoDirections which way the doll is facing
+---@field public turnLeftButton ISButton
+---@field public turnRightButton ISButton
+---@field public inspecting boolean doll turned away, slots stepped aside
 ---@field public hotbarScale number what the hotbar row was last laid out for
 ---@field public hotbarHidden boolean
 ---@field public hotbarCount number
@@ -87,6 +99,8 @@ function BodySlotDisplay:createChildren()
     self:createAvatar();
     self:createEquipmentSlots();
     self:createWeaponSlots();
+    -- Last, so the arrows sit above the slots as well as above the model.
+    self:createTurnButtons();
 
     table.insert(SETTINGS.OnScaleChanged, function()
         -- Width first. Everything below lays itself out against it, and with
@@ -121,7 +135,83 @@ function BodySlotDisplay:createAvatar()
     self.avatar:setZoom(MODEL_ZOOM);
     self.avatar:setYOffset(MODEL_Y_OFFSET);
     self.avatar:setCharacter(self.char);
+
+    self.avatarDirection = IsoDirections.S;
     self:layoutAvatar();
+end
+
+--- The pair of arrows that turn the doll, the same ones the game's character
+--- screen uses. Eight steps of 45 degrees is all the engine has, which is
+--- enough to walk around an outfit and see the back of it.
+function BodySlotDisplay:createTurnButtons()
+    self.turnLeftButton = self:createTurnButton(ARROW_LEFT_TEX, "left");
+    self.turnRightButton = self:createTurnButton(ARROW_RIGHT_TEX, "right");
+    self:layoutTurnButtons();
+end
+
+---@param texture Texture
+---@param internal string which way this one turns
+---@return ISButton
+function BodySlotDisplay:createTurnButton(texture, internal)
+    local button = ISButton:new(0, 0, TURN_BUTTON_SIZE, TURN_BUTTON_SIZE, "", self, self.onTurnCharacter);
+    button.internal = internal;
+    button:initialise();
+    button:instantiate();
+    button:setImage(texture);
+    button.backgroundColor = {r=0, g=0, b=0, a=0};
+    button.backgroundColorMouseOver = {r=1, g=1, b=1, a=0.15};
+    button.borderColor = {r=0, g=0, b=0, a=0};
+    self:addChild(button);
+    return button;
+end
+
+---@param button ISButton
+function BodySlotDisplay:onTurnCharacter(button)
+    local direction = self.avatar:getDirection();
+    if button.internal == "left" then
+        direction = direction:RotLeft();
+    else
+        direction = direction:RotRight();
+    end
+    self.avatarDirection = direction;
+    self.avatar:setDirection(direction);
+end
+
+--- Bottom corners of the doll box, clear of the feet slot between them.
+function BodySlotDisplay:layoutTurnButtons()
+    if not self.turnLeftButton then
+        return
+    end
+    local scale = SETTINGS.SCALE
+    local size = TURN_BUTTON_SIZE * scale
+    local top = SETTINGS.EQUIPMENT_UI_Y_OFFSET + (SETTINGS.DOLL_HEIGHT * scale) - size
+
+    self.turnLeftButton:setX(SETTINGS.EQUIPMENT_UI_X_OFFSET);
+    self.turnRightButton:setX(SETTINGS.EQUIPMENT_UI_X_OFFSET + (SETTINGS.DOLL_WIDTH * scale) - size);
+    for _, button in ipairs({ self.turnLeftButton, self.turnRightButton }) do
+        button:setY(top);
+        button:setWidth(size);
+        button:setHeight(size);
+    end
+end
+
+--- Turned away from the front, you are looking at the outfit rather than
+--- managing it, so everything drawn over the body gets out of the way. Picking
+--- an item up brings it all straight back, otherwise there would be nothing to
+--- drop onto. Visibility is only touched when the state actually flips, not
+--- every frame.
+---@param inspecting boolean
+function BodySlotDisplay:setInspecting(inspecting)
+    if inspecting == self.inspecting then
+        return
+    end
+    self.inspecting = inspecting
+
+    for _, superSlot in ipairs(self.superSlots) do
+        superSlot:setVisible(not inspecting);
+    end
+    self.primarySlot:setVisible(not inspecting);
+    self.secondarySlot:setVisible(not inspecting);
 end
 
 --- Keeps the model box centred on the outline it replaces, at any ui scale.
@@ -135,6 +225,7 @@ function BodySlotDisplay:layoutAvatar()
     self.avatar:setY(SETTINGS.EQUIPMENT_UI_Y_OFFSET);
     self.avatar:setWidth(width);
     self.avatar:setHeight(SETTINGS.DOLL_HEIGHT * scale);
+    self:layoutTurnButtons();
 end
 
 function BodySlotDisplay:createEquipmentSlots()
@@ -289,6 +380,9 @@ function BodySlotDisplay:refreshAvatar(signature)
     end
     self.avatar:setCharacter(nil);
     self.avatar:setCharacter(self.char);
+    -- A rebuilt model faces south again. Without this, taking a jacket off
+    -- while looking at your own back spins you round to the front.
+    self.avatar:setDirection(self.avatarDirection);
 end
 
 function BodySlotDisplay:updateHotbarSlots(hotbar)
@@ -377,8 +471,15 @@ function BodySlotDisplay:prerender()
     -- One doll, two skins: the modern one shows the character itself, the
     -- classic one the flat outline. Checked every frame because the option can
     -- be toggled while the panel is open.
-    self.avatar:setVisible(SETTINGS.MODERN_SKIN);
-    if not SETTINGS.MODERN_SKIN then
+    local modern = SETTINGS.MODERN_SKIN
+    self.avatar:setVisible(modern);
+    self.turnLeftButton:setVisible(modern);
+    self.turnRightButton:setVisible(modern);
+    self:setInspecting(modern
+        and self.avatarDirection ~= IsoDirections.S
+        and not DragAndDrop.isDragging());
+
+    if not modern then
         self:drawTextureScaledUniform(self.bodyOutline, SETTINGS.EQUIPMENT_UI_X_OFFSET, SETTINGS.EQUIPMENT_UI_Y_OFFSET, SETTINGS.SCALE, 1, 1, 1, 1);
     end
 
