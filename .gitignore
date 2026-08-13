@@ -1,4 +1,5 @@
 dist/
+graphify-out/
 .vscode/
 .DS_Store
 ._*

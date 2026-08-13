@@ -32,13 +32,19 @@ function SidePanelManager:new(inventoryPage, playerNum)
 
     o.sidePanelData = {}
 
-    Events.OnKeyPressed.Add(function(key)
+    -- Held on the manager rather than passed straight in. An anonymous function
+    -- cannot be handed back to Events.OnKeyPressed.Remove, so every rebuilt
+    -- inventory page left another live handler behind, closed over a manager
+    -- that was already gone, and every one of them ran on every keypress for
+    -- the rest of the session.
+    o.onKeyPressed = function(key)
         for _, data in ipairs(o.sidePanelData) do
             if data.keybind and key == getCore():getKey(data.keybind) then
                 data.toggle:onToggleSidePanel()
             end
         end
-    end);
+    end
+    o:hookKeyPressed()
 
     local og_removeFromUIManager = inventoryPage.removeFromUIManager
     inventoryPage.removeFromUIManager = function()
@@ -66,10 +72,37 @@ function SidePanelManager.getOrCreate(inventoryPage)
     return inventoryPage.notlocSidePanelManager
 end
 
+--- Paired with unhookKeyPressed, and both guarded by the same flag: a second
+--- Add would make one keypress toggle the panel twice.
+function SidePanelManager:hookKeyPressed()
+    if self.keyPressedHooked then
+        return
+    end
+    Events.OnKeyPressed.Add(self.onKeyPressed)
+    self.keyPressedHooked = true
+end
+
+function SidePanelManager:unhookKeyPressed()
+    if not self.keyPressedHooked then
+        return
+    end
+    Events.OnKeyPressed.Remove(self.onKeyPressed)
+    self.keyPressedHooked = false
+end
+
+function SidePanelManager:addToUIManager()
+    ISUIElement.addToUIManager(self)
+    -- A manager that comes back needs its keybind back. Only matters if a page
+    -- is removed and shown again without being rebuilt, but the alternative is
+    -- a toggle key that silently stops working.
+    self:hookKeyPressed()
+end
+
 function SidePanelManager:removeFromUIManager()
     for _, pair in ipairs(self.sidePanelData) do
         pair.sidePanel:removeFromUIManager()
     end
+    self:unhookKeyPressed()
     ISUIElement.removeFromUIManager(self)
 end
 

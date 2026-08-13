@@ -150,9 +150,9 @@ function WeaponSlot:render()
     end
 
     if self.isSecondary then
-        self:drawTextureCenteredAndSquare(item:getTex(), c.WEAPON_SLOT_SECONDARY_X_OFFSET, c.WEAPON_SLOT_SECONDARY_Y_OFFSET, c.WEAPON_SLOT_SECONDARY_SIZE, alpha, self.getItemColor(item));
+        self:notloc_drawTextureCenteredAndSquare(item:getTex(), c.WEAPON_SLOT_SECONDARY_X_OFFSET, c.WEAPON_SLOT_SECONDARY_Y_OFFSET, c.WEAPON_SLOT_SECONDARY_SIZE, alpha, self.getItemColor(item));
     else
-        self:drawTextureCenteredAndSquare(item:getTex(), 1 + c.WEAPON_SLOT_PRIMARY_OFFSET, c.WEAPON_SLOT_PRIMARY_OFFSET, c.WEAPON_SLOT_PRIMARY_SIZE, alpha, self.getItemColor(item));
+        self:notloc_drawTextureCenteredAndSquare(item:getTex(), 1 + c.WEAPON_SLOT_PRIMARY_OFFSET, c.WEAPON_SLOT_PRIMARY_OFFSET, c.WEAPON_SLOT_PRIMARY_SIZE, alpha, self.getItemColor(item));
     end
 
     if self:isMouseOver() or self.controllerNode.isFocused then
@@ -160,28 +160,10 @@ function WeaponSlot:render()
     end
 end
 
-function WeaponSlot.getItemColor(item)
-    if not item then
-        return 1,1,1
-    end
-    if not item:allowRandomTint() then
-        return item:getR(), item:getG(), item:getB()
-    end
-
-    local colorInfo = item:getColorInfo()
-    local r = colorInfo:getR()
-    local g = colorInfo:getG()
-    local b = colorInfo:getB()
-    
-    -- Limit how dark the item can appear if all colors are close to 0
-    local limit = 0.2
-    while r < limit and g < limit and b < limit do
-        r = r + limit / 4
-        g = g + limit / 4
-        b = b + limit / 4
-    end
-    return r,g,b
-end
+-- One copy of the tint rule, in the slot every other slot already borrows its
+-- context menu from. Two identical copies is one place to fix a dark-item bug
+-- and one place to forget it.
+WeaponSlot.getItemColor = EquipmentSlot.getItemColor
 
 function WeaponSlot:onRightMouseUp(x, y)
     local item = self:getHandItem();
@@ -286,7 +268,7 @@ function WeaponSlot:dropOrUnequip()
             return
         end
 
-        if not ISUIElement.isMouseOverAnyUI() then
+        if not ISUIElement.notloc_isMouseOverAnyUI() then
             ISInventoryPaneContextMenu.dropItem(item, self.playerNum)
         end
     end

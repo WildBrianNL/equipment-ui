@@ -229,7 +229,7 @@ function HotbarSlot:dropOrUnequip()
             return
         end
 
-        if not ISUIElement.isMouseOverAnyUI() then
+        if not ISUIElement.notloc_isMouseOverAnyUI() then
             ISInventoryPaneContextMenu.dropItem(item, self.playerNum)
         end
     end

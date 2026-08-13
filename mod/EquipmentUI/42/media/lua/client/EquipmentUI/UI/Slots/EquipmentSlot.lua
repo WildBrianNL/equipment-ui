@@ -45,9 +45,24 @@ function EquipmentSlot:new(x, y, bodyLocation, bodySlotDisplay, inventoryPane, p
     o.inventoryPane = inventoryPane;
     o.playerNum = playerNum;
 
-    o.bodyLocationGroup = getSpecificPlayer(playerNum):getWornItems():getBodyLocationGroup();
+    o:getBodyLocationGroup();
 
 	return o;
+end
+
+--- Resolved on demand and remembered, never assumed.
+---
+--- getSpecificPlayer is nil while the player is dead, respawning, or not spawned
+--- yet, and a slot built in that window used to throw right here and take the
+--- whole panel with it. Asking again later costs nothing and gets it back.
+---@return BodyLocationGroup|nil
+function EquipmentSlot:getBodyLocationGroup()
+    if not self.bodyLocationGroup then
+        local player = getSpecificPlayer(self.playerNum)
+        local wornItems = player and player:getWornItems()
+        self.bodyLocationGroup = wornItems and wornItems:getBodyLocationGroup() or nil
+    end
+    return self.bodyLocationGroup
 end
 
 function EquipmentSlot:initialise()
@@ -62,7 +77,8 @@ function EquipmentSlot:initialise()
         :injectControllerNode(self)
         :setJoypadDownHandler(self.controllerNodeOnJoypadDown)
 
-    self.isController = self.controllerNode:isController(getSpecificPlayer(self.playerNum))
+    local player = getSpecificPlayer(self.playerNum)
+    self.isController = player ~= nil and self.controllerNode:isController(player)
 end
 
 function EquipmentSlot:setItem(item)
@@ -95,7 +111,9 @@ function EquipmentSlot:prerender()
     if dragItem and dragItem ~= self.item then
         local defaultBodyLocation = ClothingItemExtraService.getDefaultBodyLocation(dragItem)
         if defaultBodyLocation then
-            local conflicts = defaultBodyLocation == self.bodyLocation or self.bodyLocationGroup:isExclusive(defaultBodyLocation, self.bodyLocation)
+            local group = self:getBodyLocationGroup()
+            local conflicts = defaultBodyLocation == self.bodyLocation
+                or (group ~= nil and group:isExclusive(defaultBodyLocation, self.bodyLocation))
             if conflicts then
                 -- Modern borrows the colour language of the super slots: yellow
                 -- where the item lands and replaces what is there, red for the
@@ -183,7 +201,7 @@ function EquipmentSlot.doDropOrUnequip(self, item)
             return
         end
 
-        if not ISUIElement.isMouseOverAnyUI() then
+        if not ISUIElement.notloc_isMouseOverAnyUI() then
             ISInventoryPaneContextMenu.dropItem(item, self.playerNum)
         end
     end
@@ -228,7 +246,7 @@ EquipmentSlot.openItemContextMenu = function(uiContext, x, y, item, invPane, pla
     local menu = ISInventoryPaneContextMenu.createMenu(playerNum, isInInv, createVanillaStacksFromItems({item}, invPane), uiContext:getAbsoluteX()+x, uiContext:getAbsoluteY()+y)
     if not menu then return end
 
-    local unequipAllOption = menu:addOption("Unequip All", player, EquipmentSlot.unequipAll);
+    local unequipAllOption = menu:addOption(getText("UI_equipment_unequip_all"), player, EquipmentSlot.unequipAll);
 
     local unequipIdx = nil
     local unequipAllIdx = nil

@@ -75,6 +75,7 @@ def main(root):
     check(len(langs) >= 10, "vertalingen aanwezig (%d talen)" % len(langs))
 
     en = {}
+    by_lang = {}
     for path in langs:
         raw = path.read_text(encoding="utf-8")
         # PZ's reader allows the trailing comma vanilla itself ships; json does not.
@@ -84,8 +85,22 @@ def main(root):
             check(False, "%s parseert" % path.parent.name, str(e)[:60])
             continue
         check(bool(data), "%s heeft sleutels (%d)" % (path.parent.name, len(data)))
+        by_lang[path.parent.name] = data
         if path.parent.name == "EN":
             en = data
+
+    # Elke taal moet dezelfde sleutels hebben als EN. Een nieuwe optie belandt
+    # anders in EN en in niets anders, en dat valt pas op als iemand in die taal
+    # speelt: 3.3.0 shipte zo met een optielabel dat maar in twee talen bestond.
+    gaps = {lang: sorted(set(en) - set(data))
+            for lang, data in sorted(by_lang.items()) if set(en) - set(data)}
+    check(not gaps, "elke taal heeft dezelfde sleutels als EN (%d)" % len(en),
+          "; ".join("%s mist %s" % (lang, ", ".join(keys[:3])) for lang, keys in list(gaps.items())[:3]))
+
+    extra = {lang: sorted(set(data) - set(en))
+             for lang, data in sorted(by_lang.items()) if set(data) - set(en)}
+    check(not extra, "geen sleutels die EN niet kent",
+          "; ".join("%s: %s" % (lang, ", ".join(keys[:3])) for lang, keys in list(extra.items())[:3]))
 
     # --- keys the code actually asks for -----------------------------------
     used = set()
@@ -134,6 +149,17 @@ def main(root):
           "mod-opties op hetzelfde eigen id",
           "anders vecht dit met het origineel om dezelfde opgeslagen instellingen")
     check("pzversion=42.20" in info, "richt op B42.20+")
+
+    # De Lua houdt zijn eigen versietabel bij. Die stond twee majors achter op
+    # mod.info, dus wie hem uitlas kreeg het verkeerde antwoord.
+    declared = re.search(r"modversion=(\d+)\.(\d+)\.(\d+)", info)
+    vfile = root / "42/media/lua/client/EquipmentUI/EquipmentUI.lua"
+    lua_version = re.search(r"major\s*=\s*(\d+).*?minor\s*=\s*(\d+).*?revision\s*=\s*(\d+)",
+                            vfile.read_text(encoding="utf-8"), re.S)
+    check(bool(declared and lua_version) and declared.groups() == lua_version.groups(),
+          "EquipmentUI.lua meldt dezelfde versie als mod.info",
+          "mod.info %s, Lua %s" % (declared.groups() if declared else "?",
+                                   lua_version.groups() if lua_version else "?"))
 
     check((root / "LICENSE").exists(), "LICENSE meegeleverd",
           "MIT eist dat de vermelding bij het werk blijft")

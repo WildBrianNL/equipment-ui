@@ -53,9 +53,22 @@ function EquipmentSuperSlot:new(slotDefinition, bodySlotDisplay, inventoryPane, 
 
     o.popup = popup;
 
-    o.bodyLocationGroup = getSpecificPlayer(playerNum):getWornItems():getBodyLocationGroup();
+    o:getBodyLocationGroup();
 
 	return o;
+end
+
+--- Same story as EquipmentSlot: getSpecificPlayer is nil while the player is
+--- dead, respawning, or not spawned yet, and this used to throw in the
+--- constructor, so the panel never appeared at all.
+---@return BodyLocationGroup|nil
+function EquipmentSuperSlot:getBodyLocationGroup()
+    if not self.bodyLocationGroup then
+        local player = getSpecificPlayer(self.playerNum)
+        local wornItems = player and player:getWornItems()
+        self.bodyLocationGroup = wornItems and wornItems:getBodyLocationGroup() or nil
+    end
+    return self.bodyLocationGroup
 end
 
 function EquipmentSuperSlot:initialise()
@@ -76,7 +89,8 @@ function EquipmentSuperSlot:initialise()
         end)
         :setChildrenNodeProvider(self.getVisibleControllerNodes, self)
 
-    self.isController = self.controllerNode:isController(getSpecificPlayer(self.playerNum))
+    local player = getSpecificPlayer(self.playerNum)
+    self.isController = player ~= nil and self.controllerNode:isController(player)
 end
 
 function EquipmentSuperSlot:createChildren()
@@ -162,8 +176,10 @@ function EquipmentSuperSlot:doesItemConflict(item, bodyLocation)
         return false
     end
 
+    local group = self:getBodyLocationGroup()
     for _, slot in pairs(self.slotsByBodyLocation) do
-        if slot.item and slot.item ~= item and (bodyLocation == slot.bodyLocation or self.bodyLocationGroup:isExclusive(bodyLocation, slot.bodyLocation)) then
+        if slot.item and slot.item ~= item and (bodyLocation == slot.bodyLocation
+                or (group ~= nil and group:isExclusive(bodyLocation, slot.bodyLocation))) then
             return true
         end
     end

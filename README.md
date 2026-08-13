@@ -58,7 +58,7 @@ build/
   build.sh            checks, packages, stages for the uploader
   check.py            see below
   translations.py     one-off .txt to .json conversion, kept for the record
-  art.py              preview: the original poster plus a build marker
+  test_*.lua          self-checks, one per bug that already shipped once
   workshop.txt        Steam listing, id= filled in on first publish
 ```
 

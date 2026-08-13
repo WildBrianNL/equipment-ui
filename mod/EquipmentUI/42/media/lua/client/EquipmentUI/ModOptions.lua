@@ -35,11 +35,12 @@ end
 
 local EquipmentUIModOptions = PZAPI.ModOptions:create(MOD_ID, getText("UI_optionscreen_binding_EquipmentUI"))
 
-local hideEquippedItemsTickBox = EquipmentUIModOptions:addTickBox("HIDE_EQUIPPED_ITEMS", getText("UI_equipment_options_hide_equipped_items"), false, "tooltip")
-local hideHotbarTickBox = EquipmentUIModOptions:addTickBox("HIDE_HOTBAR", getText("UI_equipment_options_hide_hotbar"), false, "tooltip")
-local modernSkinTickBox = EquipmentUIModOptions:addTickBox("MODERN_SKIN", getText("UI_equipment_options_modern_skin"), false, "tooltip")
+local hideEquippedItemsTickBox = EquipmentUIModOptions:addTickBox("HIDE_EQUIPPED_ITEMS", getText("UI_equipment_options_hide_equipped_items"), false, getText("UI_equipment_options_hide_equipped_items_tooltip"))
+local hideHotbarTickBox = EquipmentUIModOptions:addTickBox("HIDE_HOTBAR", getText("UI_equipment_options_hide_hotbar"), false, getText("UI_equipment_options_hide_hotbar_tooltip"))
+local modernSkinTickBox = EquipmentUIModOptions:addTickBox("MODERN_SKIN", getText("UI_equipment_options_modern_skin"), false, getText("UI_equipment_options_modern_skin_tooltip"))
+local colorblindPaletteTickBox = EquipmentUIModOptions:addTickBox("COLORBLIND_PALETTE", getText("UI_equipment_options_colorblind_palette"), false, getText("UI_equipment_options_colorblind_palette_tooltip"))
 
-local uiScaleDropdown = EquipmentUIModOptions:addComboBox(SCALE_KEY, getText("UI_equipment_options_scale"), "tooltip")
+local uiScaleDropdown = EquipmentUIModOptions:addComboBox(SCALE_KEY, getText("UI_equipment_options_scale"), getText("UI_equipment_options_scale_tooltip"))
 for _, scale in ipairs(SCALES) do
     uiScaleDropdown:addItem(scaleLabel(scale), scale == DEFAULT_SCALE)
 end
@@ -47,7 +48,7 @@ end
 -- Built from the bind list itself, so the position the option saves always
 -- means the button on the same row. Two hand-kept lists is how the toggle came
 -- to be bound to something else entirely.
-local toggleUiControllerBindDropdown = EquipmentUIModOptions:addComboBox("TOGGLE_UI_CONTROLLER_BIND_INDEX", getText("UI_equipment_options_toggle_ui_controller_bind"), "tooltip")
+local toggleUiControllerBindDropdown = EquipmentUIModOptions:addComboBox("TOGGLE_UI_CONTROLLER_BIND_INDEX", getText("UI_equipment_options_toggle_ui_controller_bind"), getText("UI_equipment_options_toggle_ui_controller_bind_tooltip"))
 for index, bind in ipairs(EQUIPMENT_UI_SETTINGS.CONTROLLER_BINDS) do
     toggleUiControllerBindDropdown:addItem(bind.label, index == EQUIPMENT_UI_SETTINGS.DEFAULT_CONTROLLER_BIND)
 end
@@ -63,6 +64,7 @@ function EquipmentUIModOptions:apply()
 
     EQUIPMENT_UI_SETTINGS:applyHideHotbar(self:getOption("HIDE_HOTBAR"):getValue())
     EQUIPMENT_UI_SETTINGS:applyModernSkin(self:getOption("MODERN_SKIN"):getValue())
+    EQUIPMENT_UI_SETTINGS:applyColorblindPalette(self:getOption("COLORBLIND_PALETTE"):getValue())
 
     local scale = SCALES[self:getOption(SCALE_KEY):getValue()] or DEFAULT_SCALE
     EQUIPMENT_UI_SETTINGS:applyScale(scale)

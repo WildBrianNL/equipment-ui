@@ -54,6 +54,7 @@ local ARROW_RIGHT_TEX = getTexture("media/ui/ArrowRight.png")
 ---@field public hotbarCount number
 ---@field public hotbarBaseY number
 ---@field public dynamicEquipmentY number
+---@field public dynamicSignature number what the worn item rows were last built for
 ---@field public dynamicSlotsByBodyLocation table<ItemBodyLocation, EquipmentSlot>
 ---@field public dynamicSlotPool EquipmentSlot[]
 ---@field public superSlotsByBodyLocation table<ItemBodyLocation, EquipmentSuperSlot[]>
@@ -281,15 +282,55 @@ function BodySlotDisplay:createEquipmentSlots()
     end
 end
 
+--- Body locations are strings and this hash runs every frame, so each one is
+--- given a number the first time it is seen and looked up by identity after.
+local locationNumbers = {}
+local locationCount = 0
+---@param location ItemBodyLocation
+---@return number
+local function locationNumber(location)
+    local number = locationNumbers[location]
+    if not number then
+        locationCount = locationCount + 1
+        number = locationCount
+        locationNumbers[location] = number
+    end
+    return number
+end
+
 function BodySlotDisplay:updateDynamicEquipmentSlots()
+    local player = getSpecificPlayer(self.playerNum)
+    if not player then
+        -- Dead, respawning, or not spawned yet. The rows keep whatever they had
+        -- until there is a character to read again; throwing here would kill
+        -- prerender and freeze the whole panel.
+        return
+    end
+    local wornItems = player:getWornItems()
+
+    -- Everything these rows are built from, stamped the same cheap way
+    -- refreshAvatar stamps the model. This is called from prerender, so without
+    -- it every frame pooled and rebuilt every worn item slot. Item, location and
+    -- hidden state decide which slots exist; scale decides where they go.
+    local signature = math.floor(SETTINGS.SCALE * 100)
+    for i = 1, wornItems:size() do
+        local wornItem = wornItems:get(i-1)
+        local item = wornItem:getItem()
+        signature = (signature * 31 + (item and item:getID() or 0)) % 1000000007
+        signature = (signature * 31 + locationNumber(wornItem:getLocation())) % 1000000007
+        signature = (signature * 31 + ((item and item:isHidden()) and 1 or 0)) % 1000000007
+    end
+
+    if signature == self.dynamicSignature then
+        return
+    end
+    self.dynamicSignature = signature
+
     for key, slot in pairs(self.dynamicSlotsByBodyLocation) do
         slot:setVisible(false)
         table.insert(self.dynamicSlotPool, slot)
         self.dynamicSlotsByBodyLocation[key] = nil
     end
-
-    local player = getSpecificPlayer(self.playerNum)
-    local wornItems = player:getWornItems()
 
     local MAX_COLUMN = 5
 

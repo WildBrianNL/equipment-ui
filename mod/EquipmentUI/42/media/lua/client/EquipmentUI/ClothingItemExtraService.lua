@@ -11,12 +11,21 @@ end
 
 ---@param module string
 ---@param extra string
----@return ItemBodyLocation
+---@return ItemBodyLocation|nil
 function ClothingItemExtraService.getExtraItemBodyLocation(module, extra)
-    local item = _extraItemCache[extra]
+    -- Keyed on the full type, not on the extra alone. Two mods that both call an
+    -- extra "Hood" were handing each other the wrong body location.
+    local fullType = module .. "." .. extra
+    local item = _extraItemCache[fullType]
     if not item then
-        item = instanceItem(module .. "." .. extra)
-        _extraItemCache[extra] = item
+        -- nil for a type that is not loaded, which happens when a save outlives
+        -- the mod that added the item. Not cached: a failure now should not
+        -- become permanent, and indexing the nil here is what used to throw.
+        item = instanceItem(fullType)
+        if not item then
+            return nil
+        end
+        _extraItemCache[fullType] = item
     end
     return item:getBodyLocation()
 end
@@ -40,7 +49,9 @@ ClothingItemExtraService.getBodyLocationsForItem = function(item)
         for i=0, extraOptions:size()-1 do
             local extra = extraOptions:get(i)
             local extraBodyLocation = ClothingItemExtraService.getExtraItemBodyLocation(module, extra)
-            bodyLocationsMap[extraBodyLocation] = true
+            if extraBodyLocation then
+                bodyLocationsMap[extraBodyLocation] = true
+            end
         end
     end
 

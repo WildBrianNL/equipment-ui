@@ -54,12 +54,14 @@ _G.PZAPI = { ModOptions = { Dict = {}, OtherOptions = {}, load = function() end 
 function PZAPI.ModOptions:create(id)
     local options = { dict = {} }
     options.getOption = function(self, key) return self.dict[key] end
-    options.addTickBox = function(self, key, _name, value)
+    options.addTickBox = function(self, key, _name, value, tooltip)
         self.dict[key] = makeOption("tickbox", value)
+        self.dict[key].tooltip = tooltip
         return self.dict[key]
     end
-    options.addComboBox = function(self, key)
+    options.addComboBox = function(self, key, _name, tooltip)
         self.dict[key] = makeOption("combobox")
+        self.dict[key].tooltip = tooltip
         return self.dict[key]
     end
     PZAPI.ModOptions.Dict[id] = options
@@ -114,4 +116,29 @@ scaleOption.selected = 7 -- 2x
 assert(loadWith({"combobox|EquipmentUI_B42|EQUIPMENT_UI_SCALE|7", legacy .. "1"}) == 2.0,
        "a saved new-style scale should not be overwritten by the legacy one")
 
-print("ok: scale options and legacy migration")
+-- Every option's tooltip has to come from a translation key. The literal
+-- placeholder "tooltip" shipped once, on all five of them at the same time, and
+-- the option screen dutifully showed it.
+for key, option in pairs(modOptions.dict) do
+    assert(type(option.tooltip) == "string" and option.tooltip:match("^UI_"),
+           key .. " has no translated tooltip, got " .. tostring(option.tooltip))
+end
+
+-- The colourblind palette swaps the three drag colours and nothing else. Green
+-- against red is the one pair red-green colour blindness cannot separate.
+local colorblindOption = modOptions:getOption("COLORBLIND_PALETTE")
+assert(colorblindOption, "the colourblind palette option should exist")
+assert(settings.GOOD_COLOR.g == 1.0 and settings.BAD_COLOR.r == 1.0, "default palette is green and red")
+
+colorblindOption:setValue(true)
+modOptions:apply()
+assert(settings.COLORBLIND_PALETTE == true, "the flag should follow the option")
+assert(settings.GOOD_COLOR.b > settings.GOOD_COLOR.g, "good should be blue, not green")
+assert(settings.BAD_COLOR.r ~= settings.MIDDLE_COLOR.r or settings.BAD_COLOR.g ~= settings.MIDDLE_COLOR.g,
+       "the three drag colours must stay distinct")
+
+colorblindOption:setValue(false)
+modOptions:apply()
+assert(settings.GOOD_COLOR.g == 1.0, "turning it back off restores the original green")
+
+print("ok: scale options, legacy migration, tooltips and colourblind palette")

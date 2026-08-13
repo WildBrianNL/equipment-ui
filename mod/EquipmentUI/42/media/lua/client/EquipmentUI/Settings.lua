@@ -33,6 +33,7 @@ end
 ---@field public HIDE_EQUIPPED_ITEMS boolean
 ---@field public HIDE_HOTBAR boolean
 ---@field public MODERN_SKIN boolean
+---@field public COLORBLIND_PALETTE boolean
 ---@field public TOGGLE_UI_CONTROLLER_BIND number
 ---@field public InventoryTetris any is Inventory Tetris installed?
 ---@field public OnScaleChanged fun(scale: number)[]
@@ -40,6 +41,7 @@ end
 ---@field public applyHideEquippedItems fun(self: EquipmentUISettings, hide: boolean)
 ---@field public applyHideHotbar fun(self: EquipmentUISettings, hide: boolean)
 ---@field public applyModernSkin fun(self: EquipmentUISettings, modern: boolean)
+---@field public applyColorblindPalette fun(self: EquipmentUISettings, colorblind: boolean)
 ---@field public applyToggleUiControllerBind fun(self: EquipmentUISettings, bindIndex: number)
 
 
@@ -71,9 +73,33 @@ local function headerClearance()
     return EQUIPMENT_UI_SETTINGS.HEADER_LINE_Y + ((ok and height or 14) / 2) + 6
 end
 
-EQUIPMENT_UI_SETTINGS.GOOD_COLOR = {r=0.0, g=1.0, b=0.0, a=1.0}
-EQUIPMENT_UI_SETTINGS.MIDDLE_COLOR = {r=1.0, g=1.0, b=0.0, a=1.0}
-EQUIPMENT_UI_SETTINGS.BAD_COLOR = {r=1.0, g=0.0, b=0.0, a=1.0}
+-- The three drag colours: where an item fits, where it lands on top of
+-- something, and where it cannot go.
+--
+-- Green against red is the one pair red-green colour blindness cannot separate,
+-- and that pair is the whole of the drag feedback, so there is an alternative
+-- set. It is Okabe-Ito blue, yellow and vermillion, which stay apart under
+-- protanopia, deuteranopia and tritanopia alike. Nothing else changes: same
+-- three roles, same code paths, only the numbers differ.
+local DEFAULT_PALETTE = {
+    GOOD   = {r=0.0, g=1.0, b=0.0, a=1.0},
+    MIDDLE = {r=1.0, g=1.0, b=0.0, a=1.0},
+    BAD    = {r=1.0, g=0.0, b=0.0, a=1.0},
+}
+local COLORBLIND_PALETTE = {
+    GOOD   = {r=0.000, g=0.447, b=0.698, a=1.0}, -- blue
+    MIDDLE = {r=0.941, g=0.894, b=0.259, a=1.0}, -- yellow
+    BAD    = {r=0.835, g=0.369, b=0.000, a=1.0}, -- vermillion
+}
+
+EQUIPMENT_UI_SETTINGS.applyColorblindPalette = function(self, colorblind)
+    local palette = colorblind and COLORBLIND_PALETTE or DEFAULT_PALETTE
+    self.COLORBLIND_PALETTE = colorblind
+    self.GOOD_COLOR = palette.GOOD
+    self.MIDDLE_COLOR = palette.MIDDLE
+    self.BAD_COLOR = palette.BAD
+end
+EQUIPMENT_UI_SETTINGS:applyColorblindPalette(false)
 
 local tetrisPresent = isModPresent("INVENTORY_TETRIS")
 if tetrisPresent then

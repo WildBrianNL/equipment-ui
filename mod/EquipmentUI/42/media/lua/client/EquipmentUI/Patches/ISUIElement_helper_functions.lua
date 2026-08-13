@@ -1,10 +1,14 @@
 require "ISUI/ISUIElement"
 
+-- Both of these land on the vanilla base class, so every UI element in the game
+-- inherits them. Under plain names that is a race nobody would notice: whoever
+-- defines it last wins, silently. Prefixed, they can only ever be ours, which is
+-- the same reason the hotbar hook is called notloc_onRefresh.
 ---@class (partial) ISUIElement
----@field public drawTextureCenteredAndSquare fun(self: ISUIElement, texture: Texture, x: number, y: number, targetSizePixels: number, alpha: number, r: number, g: number, b: number)
----@field public isMouseOverAnyUI fun(): boolean
+---@field public notloc_drawTextureCenteredAndSquare fun(self: ISUIElement, texture: Texture, x: number, y: number, targetSizePixels: number, alpha: number, r: number, g: number, b: number)
+---@field public notloc_isMouseOverAnyUI fun(): boolean
 
-function ISUIElement:drawTextureCenteredAndSquare(texture, x, y, targetSizePixels, alpha, r, g, b)
+function ISUIElement:notloc_drawTextureCenteredAndSquare(texture, x, y, targetSizePixels, alpha, r, g, b)
     ---@type number
     local texW = texture:getWidth()
     ---@type number
@@ -26,7 +30,7 @@ function ISUIElement:drawTextureCenteredAndSquare(texture, x, y, targetSizePixel
     self:drawTextureScaled(texture, x2, y2, texW, texH, alpha, r, g, b);
 end
 
-ISUIElement.isMouseOverAnyUI = function()
+ISUIElement.notloc_isMouseOverAnyUI = function()
     local mouseOverUi = false
     local mx, my = getMouseX(), getMouseY()
     local allUi = UIManager.getUI()

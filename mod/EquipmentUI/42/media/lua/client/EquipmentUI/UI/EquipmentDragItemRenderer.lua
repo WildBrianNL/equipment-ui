@@ -45,7 +45,7 @@ function EquipmentDragItemRenderer:render()
     local y = self:getMouseY()
 
     self:suspendStencil()
-    self:drawTextureCenteredAndSquare(item:getTex(), x, y, 32 * Settings.SCALE, 1, EquipmentSlot.getItemColor(item))
+    self:notloc_drawTextureCenteredAndSquare(item:getTex(), x, y, 32 * Settings.SCALE, 1, EquipmentSlot.getItemColor(item))
     self:resumeStencil()
 end
 
