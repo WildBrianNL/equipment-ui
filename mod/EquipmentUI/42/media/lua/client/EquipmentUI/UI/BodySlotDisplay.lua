@@ -127,6 +127,13 @@ end
 --- Same call order as the vanilla character screen (ISCharacterScreen:create):
 --- setVisible instantiates the java object, so nothing may be set on it before
 --- that call.
+---
+--- The character is deliberately not handed over here. Giving a model a
+--- character is what makes it a second live copy of the player: it takes the
+--- character's own ItemVisual objects and builds a model instance for every
+--- one of them. The game's own info tab already keeps one of those, and a
+--- classic skin player has no use for a second. refreshAvatar hands it over
+--- the first frame the modern skin is actually on.
 function BodySlotDisplay:createAvatar()
     self.avatar = ISUI3DModel:new(0, 0, MODEL_WIDTH, SETTINGS.DOLL_HEIGHT);
     self.avatar:setVisible(false);
@@ -136,7 +143,6 @@ function BodySlotDisplay:createAvatar()
     self.avatar:setIsometric(false);
     self.avatar:setZoom(MODEL_ZOOM);
     self.avatar:setYOffset(MODEL_Y_OFFSET);
-    self.avatar:setCharacter(self.char);
     self:layoutAvatar();
 end
 
@@ -436,22 +442,39 @@ end
 
 --- The 3D model keeps wearing whatever it was handed, so it has to be told the
 --- character changed clothes. This runs every frame, hence the cheap integer
---- signature: only a real change pays for the rebuild. Handing it nil first
---- forces that rebuild, since the character object itself never changes.
+--- signature: only a real change pays for the rebuild.
+---
+--- Handing the model to the character is not free and not local: it fills the
+--- model's list with the character's own ItemVisual objects and rebuilds every
+--- model instance under it. Do it as rarely as the picture allows.
 ---@param signature number
 function BodySlotDisplay:refreshAvatar(signature)
+    if not self.avatar then
+        return
+    end
+
+    -- The classic skin never draws the model, so rebuilding it there is work
+    -- nobody can see. Clearing the signature instead of storing it leaves one
+    -- rebuild owed, which is paid the first frame the modern skin comes back.
+    if not SETTINGS.MODERN_SKIN then
+        self.avatarSignature = nil
+        return
+    end
+
     if signature == self.avatarSignature then
         return
     end
     self.avatarSignature = signature
 
-    if not self.avatar then
-        return
-    end
+    -- setCharacter already clears what the model was wearing and reads the
+    -- character again, so this one call is the whole rebuild. It used to be
+    -- given nil first to force that, which only ran the clearing half of the
+    -- same method and left the model briefly holding a character it had just
+    -- emptied.
+    --
     -- A rebuilt model faces south again. Without putting the direction back,
     -- taking a jacket off while looking at your own back spins you to the front.
     local direction = self.avatar:getDirection();
-    self.avatar:setCharacter(nil);
     self.avatar:setCharacter(self.char);
     self.avatar:setDirection(direction);
 end

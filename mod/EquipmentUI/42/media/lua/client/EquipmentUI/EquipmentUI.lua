@@ -4,7 +4,7 @@ local EquipmentUI = {
     version = {
         major = 3,
         minor = 3,
-        revision = 1,
+        revision = 2,
     }
 }
 
