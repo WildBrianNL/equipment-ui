@@ -3,3 +3,4 @@ graphify-out/
 .vscode/
 .DS_Store
 ._*
+__pycache__/

@@ -47,6 +47,30 @@ def game_body_locations():
     return set(re.findall(r"ItemBodyLocation ([A-Z_0-9]+);", out))
 
 
+def hidden_items_with_an_icon():
+    """Worn items the game flags hidden, that do carry an icon after all.
+
+    The doll skips hidden items because every one of them is a body state,
+    not equipment, and none of them ship an icon, so a slot holding one drew
+    the missing-texture question mark. If a build ever gives one a picture
+    that reasoning stops holding and the filter starts hiding something a
+    player could have seen.
+    """
+    scripts = GAME / "media/scripts"
+    if not scripts.is_dir():
+        return None
+    item = re.compile(r"\bitem\s+(\w+)\s*\{(.*?)\n\s*\}", re.S)
+    found = []
+    for path in scripts.rglob("*.txt"):
+        text = path.read_text(errors="replace")
+        for match in item.finditer(text):
+            body = match.group(2)
+            if re.search(r"^\s*hidden\s*=\s*true", body, re.M | re.I) \
+               and re.search(r"^\s*Icon\s*=", body, re.M):
+                found.append(match.group(1))
+    return found
+
+
 def main(root):
     root = pathlib.Path(root)
     lua = sorted(root.rglob("*.lua"))
@@ -134,6 +158,12 @@ def main(root):
         stale = sorted(covered - game)
         check(not stale, "geen slots voor locaties die de game niet kent",
               ", ".join(stale[:6]))
+
+    iconed = hidden_items_with_an_icon()
+    if iconed is not None:
+        check(not iconed, "geen enkel verborgen item heeft een icoon",
+              "deze wel, dus de doll verbergt nu iets zichtbaars: %s"
+              % ", ".join(sorted(iconed)[:6]))
 
     # --- packaging ---------------------------------------------------------
     for rel in ("mod.info", "42/mod.info"):

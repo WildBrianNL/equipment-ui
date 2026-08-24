@@ -417,17 +417,30 @@ function BodySlotDisplay:updateSlots()
     for i=1,wornItems:size() do
         local wornItem = wornItems:get(i-1)
         local bodyLocation = wornItem:getLocation()
-        signature = (signature * 31 + wornItem:getItem():getID()) % 1000000007
+        local item = wornItem:getItem()
+        -- Hidden items still count here. They are worn, they show on the 3D
+        -- model, and the signature is what tells the model to rebuild.
+        signature = (signature * 31 + (item and item:getID() or 0)) % 1000000007
 
-        local slotList = self.superSlotsByBodyLocation[bodyLocation]
-        if slotList then
-            for _, slot in pairs(slotList) do
-                slot:setItem(wornItem:getItem(), bodyLocation)
+        -- They just do not belong in a slot. Every vanilla item flagged hidden
+        -- is a body state rather than a thing you wear: make-up, bandages,
+        -- wounds, zombie damage. All 198 of them ship without an icon, so a
+        -- slot holding one drew the game's missing-texture question mark. The
+        -- dynamic rows have skipped hidden items all along, the fixed slots
+        -- did not, which is why make-up on the face slot was the one that
+        -- showed. Read off the item rather than off a list of locations, so
+        -- modded body states are covered too.
+        if item and not item:isHidden() then
+            local slotList = self.superSlotsByBodyLocation[bodyLocation]
+            if slotList then
+                for _, slot in pairs(slotList) do
+                    slot:setItem(item, bodyLocation)
+                end
             end
-        end
 
-        if self.dynamicSlotsByBodyLocation[bodyLocation] then
-            self.dynamicSlotsByBodyLocation[bodyLocation]:setItem(wornItem:getItem())
+            if self.dynamicSlotsByBodyLocation[bodyLocation] then
+                self.dynamicSlotsByBodyLocation[bodyLocation]:setItem(item)
+            end
         end
     end
 
