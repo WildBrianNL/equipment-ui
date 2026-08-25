@@ -197,8 +197,21 @@ def main(root):
     check("Notloc" in lic, "originele auteur staat in de LICENSE")
 
     # B41 leftovers would load alongside the B42 folder and fight it.
-    for dead in ("common", "42.13", "media"):
+    for dead in ("42.13", "media"):
         check(not (root / dead).exists(), "geen %s/ meer (alleen B42.20+)" % dead)
+
+    # common/ is the same trap with one exception. Chuckleberry Finn's alert
+    # system reads a mod's changelog out of it, and that is a text file the game
+    # never loads, so it cannot fight the B42 folder the way stray Lua would.
+    # Anything else appearing in there is the old problem coming back.
+    common = root / "common"
+    if common.exists():
+        strays = sorted(p.name for p in common.rglob("*")
+                        if p.is_file() and p.name != "ChangeLog.txt")
+        check(not strays, "common/ bevat alleen ChangeLog.txt",
+              "en verder: %s" % ", ".join(strays[:5]))
+    else:
+        check(True, "geen common/ meer (alleen B42.20+)")
 
     print()
     if FAILED:

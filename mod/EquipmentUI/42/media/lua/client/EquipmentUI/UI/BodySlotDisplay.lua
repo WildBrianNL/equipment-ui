@@ -143,6 +143,8 @@ function BodySlotDisplay:createAvatar()
     self.avatar:setIsometric(false);
     self.avatar:setZoom(MODEL_ZOOM);
     self.avatar:setYOffset(MODEL_Y_OFFSET);
+
+
     self:layoutAvatar();
 end
 
@@ -449,6 +451,20 @@ function BodySlotDisplay:updateSlots()
     local secondary = self.char:getSecondaryHandItem()
     signature = (signature * 31 + (primary and primary:getID() or 0)) % 1000000007
     signature = (signature * 31 + (secondary and secondary:getID() or 0)) % 1000000007
+
+    -- So does anything slung on the body: a rifle across the back, a pistol in
+    -- a holster. Those are attached items, which are neither worn nor held, so
+    -- none of the above notices them. Drop the last of your gear and the worn
+    -- and hand parts of this signature both settle on empty, and without these
+    -- lines nothing changes, so the model keeps a shotgun on an otherwise bare
+    -- back until something else happens to move.
+    local attached = self.char:getAttachedItems()
+    if attached then
+        for i = 1, attached:size() do
+            local item = attached:getItemByIndex(i-1)
+            signature = (signature * 31 + (item and item:getID() or 0)) % 1000000007
+        end
+    end
 
     self:refreshAvatar(signature)
 end

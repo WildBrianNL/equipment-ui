@@ -15,6 +15,13 @@ UP="$HOME/Zomboid/Workshop/EquipmentUI"
 # only a root mod.info it refuses with "Your mod is missing a mod.info file".
 cp mod/EquipmentUI/mod.info mod/EquipmentUI/42/mod.info
 
+# common/ChangeLog.txt is generated from the version blocks in workshop.txt, so
+# there is one changelog rather than two that drift. Chuckleberry Finn's alert
+# system reads it and shows the release notes in game. Before the checks: one of
+# them compares the newest entry against modversion.
+echo "changelog:"
+python3 build/changelog.py
+
 echo "checks:"
 python3 build/check.py mod/EquipmentUI
 
