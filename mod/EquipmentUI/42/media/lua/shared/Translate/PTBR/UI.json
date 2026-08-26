@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Mostra o seu próprio personagem no lugar da silhueta, e você pode girá-lo para ver a roupa.",
     "UI_equipment_options_colorblind_palette": "Cores para daltônicos",
     "UI_equipment_options_colorblind_palette_tooltip": "Cores de arraste em azul, amarelo e vermelhão no lugar de verde, amarelo e vermelho.",
+    "UI_equipment_options_reset_layout": "Redefinir o layout do painel",
+    "UI_equipment_options_reset_layout_tooltip": "Encaixa o painel de equipamento de volta no inventário e o abre. Use se o painel parou de acompanhar o inventário. Só funciona dentro do jogo.",
     "UI_equipment_options_toggle_ui_controller_bind": "Abrir Janela de Equipamento (controle)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Botão do controle que abre e fecha o painel de equipamento.",
     "UI_equipment_equipment": "Equipamento",

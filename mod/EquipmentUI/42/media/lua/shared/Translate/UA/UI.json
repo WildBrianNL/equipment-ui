@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Показує вашого персонажа замість силуету, його можна обертати, щоб роздивитися одяг.",
     "UI_equipment_options_colorblind_palette": "Кольори для дальтоніків",
     "UI_equipment_options_colorblind_palette_tooltip": "Підсвічування під час перетягування синім, жовтим і кіноварним замість зеленого, жовтого й червоного.",
+    "UI_equipment_options_reset_layout": "Скинути розташування панелі",
+    "UI_equipment_options_reset_layout_tooltip": "Повертає панель спорядження до вікна інвентаря та відкриває її. Скористайтеся, якщо панель перестала слідувати за інвентарем. Працює лише у грі.",
     "UI_equipment_options_toggle_ui_controller_bind": "Відкрити Вікно Екіпіровки (геймпад)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Кнопка геймпада, яка відкриває й закриває панель екіпіровки.",
     "UI_equipment_equipment": "Екіпіровка",

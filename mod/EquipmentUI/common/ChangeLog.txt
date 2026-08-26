@@ -24,3 +24,8 @@ Bald under a hat with a hair mod? Not this mod. Vanilla hats remove your hair, h
 - Changelogs now show up in game. With Chuckleberry Finn's Mod Update and Alert System installed, this mod's release notes appear in its panel in the main menu and the escape menu, with new entries flagged. Nothing to enable, and nothing changes if you do not have it.
 - The modern skin is out of beta. Same skin, no longer labelled beta.
 [ ------ ]
+[ 26 August 2026 - v3.3.5 ]
+- Fixed: the equipment panel could stop following the inventory. Once it fell out of step it stayed there, sitting on screen while the inventory came and went. Three things were wrong. It decided what to do from a note about the last thing it saw, so one wrong reading was permanent. A saved layout missing its docked flag was read as a popped out window, which opens and closes on its own hours by design. And there was no way back from that except a button on the panel you did not know was there.
+- New: Reset Panel Layout, in the mod settings. Docks the panel back onto the inventory and opens it. If yours has stopped following the inventory, that is the button.
+- The mod now has an icon, so it shows up with a logo next to its name in Mod Update and Alert System, and in the mod list.
+[ ------ ]

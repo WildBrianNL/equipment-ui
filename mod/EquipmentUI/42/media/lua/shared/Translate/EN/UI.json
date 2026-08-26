@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Show your own character instead of the flat outline, and turn it to look at the outfit.",
     "UI_equipment_options_colorblind_palette": "Colorblind Drag Colors",
     "UI_equipment_options_colorblind_palette_tooltip": "Drag feedback in blue, yellow and vermillion instead of green, yellow and red.",
+    "UI_equipment_options_reset_layout": "Reset Panel Layout",
+    "UI_equipment_options_reset_layout_tooltip": "Dock the equipment panel back onto the inventory and open it again. Use this if the panel stopped following your inventory. Only does anything in game.",
     "UI_equipment_options_toggle_ui_controller_bind": "Open Equipment Window Gamepad",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Gamepad button that opens and closes the equipment panel.",
     "UI_equipment_equipment": "Equipment",

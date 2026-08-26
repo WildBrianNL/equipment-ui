@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Zeigt deine eigene Spielfigur statt des Umrisses, und du kannst sie drehen, um die Kleidung anzusehen.",
     "UI_equipment_options_colorblind_palette": "Farbenblinde Ziehfarben",
     "UI_equipment_options_colorblind_palette_tooltip": "Rückmeldung beim Ziehen in Blau, Gelb und Zinnoberrot statt Grün, Gelb und Rot.",
+    "UI_equipment_options_reset_layout": "Anordnung zurücksetzen",
+    "UI_equipment_options_reset_layout_tooltip": "Dockt das Ausrüstungsfenster wieder an das Inventar an und öffnet es. Nutze das, wenn das Fenster dem Inventar nicht mehr folgt. Wirkt nur im Spiel.",
     "UI_equipment_options_toggle_ui_controller_bind": "Ausrüstungsfenster öffnen (Gamepad)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Gamepad-Taste, die das Ausrüstungsfenster öffnet und schließt.",
     "UI_equipment_equipment": "Ausrüstung",

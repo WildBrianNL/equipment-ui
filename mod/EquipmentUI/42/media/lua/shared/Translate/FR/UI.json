@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Affiche votre propre personnage à la place de la silhouette, et permet de le tourner pour voir la tenue.",
     "UI_equipment_options_colorblind_palette": "Couleurs adaptées au daltonisme",
     "UI_equipment_options_colorblind_palette_tooltip": "Retour visuel du glisser en bleu, jaune et vermillon au lieu de vert, jaune et rouge.",
+    "UI_equipment_options_reset_layout": "Reinitialiser la disposition",
+    "UI_equipment_options_reset_layout_tooltip": "Rattache le panneau d'equipement a l'inventaire et le rouvre. A utiliser si le panneau ne suit plus votre inventaire. N'a d'effet qu'en jeu.",
     "UI_equipment_options_toggle_ui_controller_bind": "Ouvrir la fenêtre d'équipement (Manette)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Bouton de manette qui ouvre et ferme le panneau d'équipement.",
     "UI_equipment_equipment": "Équipement",

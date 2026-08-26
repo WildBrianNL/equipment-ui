@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Düz siluet yerine kendi karakterinizi gösterir ve kıyafete bakmak için döndürebilirsiniz.",
     "UI_equipment_options_colorblind_palette": "Renk körlüğü için sürükleme renkleri",
     "UI_equipment_options_colorblind_palette_tooltip": "Sürükleme renkleri yeşil, sarı ve kırmızı yerine mavi, sarı ve koyu turuncu.",
+    "UI_equipment_options_reset_layout": "Panel düzenini sıfırla",
+    "UI_equipment_options_reset_layout_tooltip": "Ekipman panelini envantere geri yerleştirir ve açar. Panel envanterinizi takip etmeyi bıraktıysa bunu kullanın. Yalnızca oyun içinde çalışır.",
     "UI_equipment_options_toggle_ui_controller_bind": "Ekipman Penceresini Aç (oyun kolu)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Ekipman panelini açıp kapatan oyun kolu tuşu.",
     "UI_equipment_equipment": "Ekipman",

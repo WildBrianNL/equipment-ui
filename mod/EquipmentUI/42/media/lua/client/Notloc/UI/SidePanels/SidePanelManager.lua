@@ -165,7 +165,9 @@ end
 function SidePanelManager:updateVisibilityBasedOnInv(isInvVisible)
     for _, pair in ipairs(self.sidePanelData) do
         local toggle = pair.toggle
-        toggle:setVisible(isInvVisible)
+        if toggle:isVisible() ~= isInvVisible then
+            toggle:setVisible(isInvVisible)
+        end
 
         if not pair.sidePanel.isClosed then
             pair.sidePanel:onInventoryVisibilityChanged(isInvVisible);
@@ -175,10 +177,19 @@ end
 
 function SidePanelManager:prerender()
     local isInvVisible = self.inventoryPage:isVisible() and (self.inventoryPage.pin or not self.inventoryPage.isCollapsed)
-    if self._lastInvVisible == nil or isInvVisible ~= self._lastInvVisible then
-        self._lastInvVisible = isInvVisible
-        self:updateVisibilityBasedOnInv(isInvVisible)
-    end
+
+    -- Asked of the panels themselves every frame, not remembered here.
+    --
+    -- This used to fire only when the answer changed, which meant one wrong
+    -- reading was permanent: anything else that moved a panel's visibility left
+    -- this convinced it had already dealt with it, and the panel sat there while
+    -- the inventory came and went. Two players reported exactly that, and the
+    -- word both used was that it stopped being synced.
+    --
+    -- Comparing against what the panel is actually doing costs one boolean read
+    -- per panel per frame and cannot drift, because there is nothing left to
+    -- drift from.
+    self:updateVisibilityBasedOnInv(isInvVisible)
 
     if isInvVisible then
         self:updateHoveredToggle()

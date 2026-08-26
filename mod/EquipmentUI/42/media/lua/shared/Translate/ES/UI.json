@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Muestra tu propio personaje en lugar de la silueta, y puedes girarlo para ver la ropa.",
     "UI_equipment_options_colorblind_palette": "Colores para daltónicos",
     "UI_equipment_options_colorblind_palette_tooltip": "Colores de arrastre en azul, amarillo y bermellón en lugar de verde, amarillo y rojo.",
+    "UI_equipment_options_reset_layout": "Restablecer la disposición",
+    "UI_equipment_options_reset_layout_tooltip": "Vuelve a acoplar el panel de equipo al inventario y lo abre. Úsalo si el panel dejó de seguir a tu inventario. Solo funciona dentro de la partida.",
     "UI_equipment_options_toggle_ui_controller_bind": "Abrir ventana de equipo (mando)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Botón del mando que abre y cierra el panel de equipamiento.",
     "UI_equipment_equipment": "Equipamiento",

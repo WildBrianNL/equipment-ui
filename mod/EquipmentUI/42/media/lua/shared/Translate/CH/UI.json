@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "顯示你自己的角色而不是平面輪廓，並可以旋轉查看裝扮。",
     "UI_equipment_options_colorblind_palette": "色盲友善拖曳顏色",
     "UI_equipment_options_colorblind_palette_tooltip": "拖曳提示改用藍色、黃色與朱紅色，取代綠色、黃色與紅色。",
+    "UI_equipment_options_reset_layout": "重設面板版面",
+    "UI_equipment_options_reset_layout_tooltip": "把裝備面板重新停靠到物品欄上並開啟它。如果面板不再跟隨物品欄，請使用此項。僅在遊戲中生效。",
     "UI_equipment_options_toggle_ui_controller_bind": "開啟裝備頁面（手把）",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "用來開關裝備面板的手把按鍵。",
     "UI_equipment_equipment": "裝備",

@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "แสดงตัวละครของคุณแทนภาพเงา และหมุนดูชุดที่สวมใส่ได้",
     "UI_equipment_options_colorblind_palette": "สีลากวางสำหรับผู้ที่ตาบอดสี",
     "UI_equipment_options_colorblind_palette_tooltip": "ใช้สีน้ำเงิน เหลือง และแดงชาด แทนสีเขียว เหลือง และแดง",
+    "UI_equipment_options_reset_layout": "รีเซ็ตการจัดวางแผง",
+    "UI_equipment_options_reset_layout_tooltip": "ยึดแผงอุปกรณ์กลับเข้ากับกระเป๋าและเปิดขึ้นใหม่ ใช้เมื่อแผงไม่ตามกระเป๋าอีกต่อไป ใช้ได้เฉพาะในเกม",
     "UI_equipment_options_toggle_ui_controller_bind": "เปิดหน้าต่างอุปกรณ์สวมใส่ (จอย)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "ปุ่มจอยที่ใช้เปิดและปิดหน้าต่างอุปกรณ์สวมใส่",
     "UI_equipment_equipment": "อุปกรณ์สวมใส่",

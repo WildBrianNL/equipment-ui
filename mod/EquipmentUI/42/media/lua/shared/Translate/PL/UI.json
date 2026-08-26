@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Pokazuje twoją postać zamiast płaskiego zarysu i pozwala ją obracać, by obejrzeć strój.",
     "UI_equipment_options_colorblind_palette": "Kolory dla daltonistów",
     "UI_equipment_options_colorblind_palette_tooltip": "Kolory przeciągania w niebieskim, żółtym i cynobrowym zamiast zielonego, żółtego i czerwonego.",
+    "UI_equipment_options_reset_layout": "Zresetuj układ panelu",
+    "UI_equipment_options_reset_layout_tooltip": "Ponownie dokuje panel ekwipunku do okna ekwipunku i otwiera go. Użyj, jeśli panel przestał podążać za ekwipunkiem. Działa tylko w grze.",
     "UI_equipment_options_toggle_ui_controller_bind": "Otwórz okno ekwipunku (pad)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Przycisk pada, który otwiera i zamyka panel ekwipunku.",
     "UI_equipment_equipment": "Ekwipunek",

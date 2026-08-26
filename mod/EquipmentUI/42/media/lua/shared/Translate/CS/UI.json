@@ -11,6 +11,8 @@
     "UI_equipment_options_modern_skin_tooltip": "Zobrazí vaši vlastní postavu místo obrysu a můžete s ní otáčet, abyste si prohlédli oblečení.",
     "UI_equipment_options_colorblind_palette": "Barvy pro barvoslepé",
     "UI_equipment_options_colorblind_palette_tooltip": "Barvy při přetahování modrá, žlutá a rumělková místo zelené, žluté a červené.",
+    "UI_equipment_options_reset_layout": "Obnovit rozvržení panelu",
+    "UI_equipment_options_reset_layout_tooltip": "Připojí panel vybavení zpět k inventáři a otevře ho. Použijte, pokud panel přestal následovat inventář. Funguje jen ve hře.",
     "UI_equipment_options_toggle_ui_controller_bind": "Otevřít okno s vybavením (gamepad)",
     "UI_equipment_options_toggle_ui_controller_bind_tooltip": "Tlačítko gamepadu, které otevírá a zavírá panel vybavení.",
     "UI_equipment_equipment": "Vybavení",

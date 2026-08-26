@@ -77,8 +77,13 @@ function SidePanel:new(title, layoutId, width, inventoryPane, playerNum)
     o.titlebarbkg = getTexture("media/ui/Panel_TitleBar.png");
 
     local modData = getLayoutModData(layoutId, o.char, o:isController());
-    o.isDocked = modData.isDocked;
-    o.isClosed = modData.isClosed;
+    -- Anything but an explicit false counts as docked. A stored layout that has
+    -- lost this field reads as nil, and nil put the panel into its popped out
+    -- behaviour: a window of its own that opens and closes on its own hours.
+    -- From the outside that looks exactly like the panel no longer following
+    -- the inventory, with nothing in the settings to explain it.
+    o.isDocked = modData.isDocked ~= false;
+    o.isClosed = modData.isClosed == true;
 
     local playerObj = getSpecificPlayer(playerNum)
     local isController = playerObj:getJoypadBind() ~= -1
@@ -198,9 +203,15 @@ function SidePanel:render()
     end
 end
 
+--- Called every frame now rather than on a change, so it only touches the
+--- panel when the panel is actually out of step. A popped out panel is a window
+--- of its own and deliberately keeps its own hours.
 function SidePanel:onInventoryVisibilityChanged(isVisible)
     if not self.isDocked and not self:isController() then return; end
-    self:setVisible(isVisible and not self.isClosed);
+    local shouldBeVisible = isVisible and not self.isClosed
+    if self:isVisible() ~= shouldBeVisible then
+        self:setVisible(shouldBeVisible);
+    end
 end
 
 function SidePanel:onPopoutOrAttach()

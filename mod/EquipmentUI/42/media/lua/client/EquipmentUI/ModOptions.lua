@@ -33,12 +33,57 @@ local function scaleToIndex(scale)
     return math.max(1, math.min(#SCALES, index))
 end
 
+--- Puts every side panel back where it started: docked to the inventory, open,
+--- and following it again.
+---
+--- This exists because of a bug report that ended with the words "is there a
+--- way to force them to re-sync?", from someone who had already been through
+--- the mod settings looking for one. A panel that has been popped out is a
+--- window of its own by design, and the button that attaches it again is on the
+--- panel itself, which is no help at all if you did not know it was popped out.
+--- So the answer lives where the question was asked.
+---
+--- Does nothing from the main menu, there is no character to reset yet.
+local function resetPanelLayout()
+    for playerNum = 0, 3 do
+        local player = getSpecificPlayer(playerNum)
+        if player then
+            -- Both records: the game keeps a separate layout for controllers.
+            for _, postfix in ipairs({ "", "_controller" }) do
+                local stored = player:getModData()["EquipmentUILayout" .. postfix]
+                if stored then
+                    stored.isDocked = true
+                    stored.isClosed = false
+                end
+            end
+
+            local page = getPlayerInventory(playerNum)
+            local manager = page and page.notlocSidePanelManager
+            if manager then
+                for _, pair in ipairs(manager.sidePanelData) do
+                    local panel = pair.sidePanel
+                    -- onPopoutOrAttach toggles, so only when it is out.
+                    if not panel.isDocked then
+                        panel:onPopoutOrAttach()
+                    end
+                    panel.isClosed = false
+                    panel:setVisible(page:isVisible())
+                end
+            end
+        end
+    end
+end
+
 local EquipmentUIModOptions = PZAPI.ModOptions:create(MOD_ID, getText("UI_optionscreen_binding_EquipmentUI"))
 
 local hideEquippedItemsTickBox = EquipmentUIModOptions:addTickBox("HIDE_EQUIPPED_ITEMS", getText("UI_equipment_options_hide_equipped_items"), false, getText("UI_equipment_options_hide_equipped_items_tooltip"))
 local hideHotbarTickBox = EquipmentUIModOptions:addTickBox("HIDE_HOTBAR", getText("UI_equipment_options_hide_hotbar"), false, getText("UI_equipment_options_hide_hotbar_tooltip"))
 local modernSkinTickBox = EquipmentUIModOptions:addTickBox("MODERN_SKIN", getText("UI_equipment_options_modern_skin"), false, getText("UI_equipment_options_modern_skin_tooltip"))
 local colorblindPaletteTickBox = EquipmentUIModOptions:addTickBox("COLORBLIND_PALETTE", getText("UI_equipment_options_colorblind_palette"), false, getText("UI_equipment_options_colorblind_palette_tooltip"))
+
+EquipmentUIModOptions:addButton("RESET_PANEL_LAYOUT", getText("UI_equipment_options_reset_layout"), getText("UI_equipment_options_reset_layout_tooltip"), function()
+    pcall(resetPanelLayout)
+end)
 
 local uiScaleDropdown = EquipmentUIModOptions:addComboBox(SCALE_KEY, getText("UI_equipment_options_scale"), getText("UI_equipment_options_scale_tooltip"))
 for _, scale in ipairs(SCALES) do

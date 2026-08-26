@@ -1,7 +1,9 @@
 name=Equipment UI - Paper Doll Equipment Interface SP/MP [B42.20+]
 poster=poster.png
+icon=icon.png
+author=Zomboid N Relax
 id=EquipmentUI_B42
 description=A Tarkov/STALKER style paper doll equipment interface. Originally by Notloc; continued for Build 42.20+ by Zomboid N Relax under the MIT licence.
 url=https://steamcommunity.com/sharedfiles/filedetails/?id=2950902979
-modversion=3.3.4
+modversion=3.3.5
 pzversion=42.20.0

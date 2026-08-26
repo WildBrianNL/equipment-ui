@@ -64,6 +64,14 @@ function PZAPI.ModOptions:create(id)
         self.dict[key].tooltip = tooltip
         return self.dict[key]
     end
+    -- A button has no value to read back, only a label, a tooltip and something
+    -- to run. Kept so the click can be fired from here without a game.
+    options.addButton = function(self, key, _name, tooltip, onclick)
+        self.dict[key] = makeOption("button")
+        self.dict[key].tooltip = tooltip
+        self.dict[key].onclick = onclick
+        return self.dict[key]
+    end
     PZAPI.ModOptions.Dict[id] = options
     return options
 end
@@ -141,4 +149,15 @@ colorblindOption:setValue(false)
 modOptions:apply()
 assert(settings.GOOD_COLOR.g == 1.0, "turning it back off restores the original green")
 
-print("ok: scale options, legacy migration, tooltips and colourblind palette")
+-- The reset button is the answer to "how do I get my panel back", so it has to
+-- exist, explain itself, and survive being pressed from the main menu, where
+-- there is no character to reset.
+local resetButton = modOptions:getOption("RESET_PANEL_LAYOUT")
+assert(resetButton, "expected a RESET_PANEL_LAYOUT button")
+assert(type(resetButton.onclick) == "function", "the reset button does nothing")
+assert(resetButton.tooltip and resetButton.tooltip:match("^UI_"),
+    "the reset button needs a translated tooltip, got " .. tostring(resetButton.tooltip))
+_G.getSpecificPlayer = function() return nil end
+assert(pcall(resetButton.onclick), "pressing reset without a character threw")
+
+print("ok: scale options, legacy migration, tooltips, colourblind palette and reset button")

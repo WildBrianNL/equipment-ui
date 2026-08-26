@@ -11,6 +11,7 @@ import json
 import os
 import pathlib
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -174,6 +175,25 @@ def main(root):
     # Its own id, not the original's: the two are separate Workshop items and
     # sharing an id would make them mutually exclusive for no good reason.
     check("id=EquipmentUI_B42" in info, "eigen mod-id")
+
+    # Chuckleberry Finn's alert system draws this next to the mod's name in its
+    # changelog panel: it reads modInfo:getIcon() and hands the path straight to
+    # getTexture. No icon line means no logo, and nothing anywhere says so.
+    # Both folders, because the uploader copies mod.info into 42/ as well.
+    if "icon=" in info:
+        name = re.search(r"^icon=(.+)$", info, re.M).group(1).strip()
+        missing = [str(rel) for rel in ("", "42")
+                   if not (root / rel / name).exists()]
+        check(not missing, "icoon %s ligt naast beide mod.info" % name,
+              "ontbreekt in: %s" % ", ".join(m or "de wortel" for m in missing))
+        icon = root / name
+        if icon.exists():
+            width, height = struct.unpack(">II", icon.read_bytes()[16:24])
+            check(width == height and width <= 64,
+                  "icoon is vierkant en klein genoeg (%dx%d)" % (width, height),
+                  "de mods die dit systeem gebruiken leveren 32x32")
+    else:
+        check(False, "mod.info noemt een icon", "zonder icon= toont het alert-paneel geen logo")
     opts = (root / "42/media/lua/client/EquipmentUI/ModOptions.lua").read_text(encoding="utf-8")
     check('MOD_ID = "EquipmentUI_B42"' in opts and "ModOptions:create(MOD_ID" in opts,
           "mod-opties op hetzelfde eigen id",
